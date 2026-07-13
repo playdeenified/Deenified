@@ -170,40 +170,6 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from((result as List?) ?? const []);
   }
 
-  /// Per-category trivia progress: how many questions the user has
-  /// answered out of the total pool, for every non-surah category.
-  /// Returns {category: {'answered': n, 'total': n}}.
-  Future<Map<String, Map<String, int>>> getCategoryProgress() async {
-    final totalsRows = await client
-        .from('quiz_questions')
-        .select('category')
-        .neq('category', 'surah_mastery');
-
-    final progress = <String, Map<String, int>>{};
-    for (final row in totalsRows) {
-      final category = row['category'] as String;
-      progress.putIfAbsent(category, () => {'answered': 0, 'total': 0});
-      progress[category]!['total'] = progress[category]!['total']! + 1;
-    }
-
-    final userId = currentUser?.id;
-    if (userId != null) {
-      final answeredRows = await client
-          .from('user_question_history')
-          .select('question_id, quiz_questions(category)')
-          .eq('user_id', userId);
-      for (final row in answeredRows) {
-        final category =
-            (row['quiz_questions'] as Map<String, dynamic>?)?['category']
-                as String?;
-        if (category == null || !progress.containsKey(category)) continue;
-        progress[category]!['answered'] = progress[category]!['answered']! + 1;
-      }
-    }
-
-    return progress;
-  }
-
   /// Record that the user answered a question (correct or not).
   /// Powers the "don't repeat" logic and feeds future analytics.
   Future<void> logQuestionAnswered({

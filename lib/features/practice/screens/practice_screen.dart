@@ -4,9 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../providers/providers.dart';
 
-/// Trivia screen — topic-based quiz categories with mastery rings
+/// Trivia screen — topic-based quiz categories
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen({super.key});
 
@@ -24,9 +23,6 @@ class PracticeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final progressAsync = ref.watch(categoryProgressProvider);
-    final progress = progressAsync.valueOrNull ?? const {};
-
     return Scaffold(
       backgroundColor: AppColors.richBlack,
       body: SafeArea(
@@ -67,15 +63,7 @@ class PracticeScreen extends ConsumerWidget {
                 separatorBuilder: (_, __) =>
                     const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
                 itemBuilder: (context, index) {
-                  final category = _categories[index];
-                  final stats = progress[category.key];
-                  final total = stats?['total'] ?? 0;
-                  final answered = stats?['answered'] ?? 0;
-                  return _CategoryRow(
-                    category: category,
-                    total: total,
-                    answered: answered,
-                  );
+                  return _CategoryRow(category: _categories[index]);
                 },
               ),
             ),
@@ -99,20 +87,11 @@ class _Category {
   const _Category(this.name, this.subtitle, this.icon, this.key);
 }
 
-/// Full-width row card: gold icon medallion, title/subtitle, and a
-/// circular mastery ring showing how much of the pool has been answered.
+/// Full-width row card: gold icon medallion, title/subtitle, chevron.
 class _CategoryRow extends StatelessWidget {
   final _Category category;
-  final int total;
-  final int answered;
 
-  const _CategoryRow({
-    required this.category,
-    required this.total,
-    required this.answered,
-  });
-
-  double get _fraction => total == 0 ? 0 : (answered / total).clamp(0.0, 1.0);
+  const _CategoryRow({required this.category});
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +136,7 @@ class _CategoryRow extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.md),
 
-            // Title + subtitle + pool size
+            // Title + subtitle
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,68 +158,18 @@ class _CategoryRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (total > 0) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '$total questions',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: AppColors.textTertiary,
-                          ),
-                    ),
-                  ],
                 ],
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
 
-            // Mastery ring
-            _MasteryRing(fraction: _fraction),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.darkGold,
+              size: 28,
+            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _MasteryRing extends StatelessWidget {
-  final double fraction;
-
-  const _MasteryRing({required this.fraction});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: CircularProgressIndicator(
-              value: fraction,
-              strokeWidth: 4.5,
-              strokeCap: StrokeCap.round,
-              backgroundColor: AppColors.glassBorder,
-              color: AppColors.metallicGold,
-            ),
-          ),
-          fraction == 0
-              ? const Icon(
-                  Icons.play_arrow_rounded,
-                  color: AppColors.darkGold,
-                  size: 22,
-                )
-              : Text(
-                  '${(fraction * 100).round()}%',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkGold,
-                  ),
-                ),
-        ],
       ),
     );
   }

@@ -485,27 +485,6 @@ class _PracticeQuestionsProviderElement
   String get category => (origin as PracticeQuestionsProvider).category;
 }
 
-String _$categoryProgressHash() => r'4e044ecef8582b3e27e9cfce07d705b053e8866a';
-
-/// Provider for per-category trivia progress (answered / total pool)
-///
-/// Copied from [categoryProgress].
-@ProviderFor(categoryProgress)
-final categoryProgressProvider =
-    AutoDisposeFutureProvider<Map<String, Map<String, int>>>.internal(
-  categoryProgress,
-  name: r'categoryProgressProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$categoryProgressHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef CategoryProgressRef
-    = AutoDisposeFutureProviderRef<Map<String, Map<String, int>>>;
 String _$todayDailyChallengeHash() =>
     r'61b7b40f674dfd9f7b2d94417c51dcb7e8ccee98';
 
