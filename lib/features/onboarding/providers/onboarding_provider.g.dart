@@ -26,7 +26,7 @@ final onboardingProgressProvider = AutoDisposeProvider<double>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef OnboardingProgressRef = AutoDisposeProviderRef<double>;
-String _$onboardingHash() => r'6db1e18454d4445b702db7e7e088b25eb89a5381';
+String _$onboardingHash() => r'd3a61946cd85db6e43e4e5a22dc1dd9b99fcfd5f';
 
 /// Onboarding provider to manage onboarding flow state
 ///

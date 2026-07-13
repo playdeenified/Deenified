@@ -1,0 +1,173 @@
+import json, random
+
+# (transliteration, meaning, teaching note, synonym-group)
+# group: names in the same group never appear as distractors for each other
+N = [
+ ("Ar-Rahman","The Most Merciful","His mercy embraces all of creation in this world — believer and disbeliever alike.","mercy"),
+ ("Ar-Raheem","The Especially Merciful","His special, everlasting mercy is reserved for the believers in the Hereafter.","mercy"),
+ ("Al-Malik","The King","He is the true Sovereign of everything; all worldly kingship is temporary and borrowed.","king"),
+ ("Al-Quddus","The Most Pure","He is free of every imperfection and far above anything His creation can imagine.","pure"),
+ ("As-Salam","The Source of Peace","All peace and safety come from Him — the greeting of Paradise is 'Salam'.","peace"),
+ ("Al-Mu'min","The Giver of Security","He grants safety to His creation and confirms the truth of His messengers.","peace"),
+ ("Al-Muhaymin","The Guardian","He watches over and protects everything in existence, never losing sight of anything.","guard"),
+ ("Al-Aziz","The Almighty","He is mighty and can never be overcome — true honor is found in obeying Him.","power"),
+ ("Al-Jabbar","The Compeller","His will is always carried out, and He mends what is broken for His servants.","power"),
+ ("Al-Mutakabbir","The Supremely Great","Greatness and pride belong to Him alone — which is why arrogance is forbidden for us.","great"),
+ ("Al-Khaliq","The Creator","He created everything from nothing, without any model to copy.","create"),
+ ("Al-Bari","The Originator","He brings creation into existence perfectly matched to its purpose.","create"),
+ ("Al-Musawwir","The Fashioner","He shapes every creature and gave each of us our unique form in the womb.","create"),
+ ("Al-Ghaffar","The Constant Forgiver","No matter how many times a servant returns, He forgives again and again.","forgive"),
+ ("Al-Qahhar","The Subduer","Everything in creation is under His complete control and submits to His power.","power"),
+ ("Al-Wahhab","The Bestower","He gives generously without being asked and without expecting anything in return.","give"),
+ ("Ar-Razzaq","The Provider","Every creature's sustenance — food, wealth, knowledge — is written and delivered by Him.","give"),
+ ("Al-Fattah","The Opener","He opens the doors of mercy, provision, and victory when all ways seem closed.","open"),
+ ("Al-Aleem","The All-Knowing","His knowledge covers everything — past, present, future, and even what never happens.","know"),
+ ("Al-Qabid","The Withholder","In His wisdom He withholds provision or blessings as a test and a mercy.","extend"),
+ ("Al-Basit","The Extender","He expands provision and hearts for whomever He wills.","extend"),
+ ("Al-Khafid","The Abaser","He lowers the arrogant and the oppressors, however powerful they seem.","raise"),
+ ("Ar-Rafi","The Exalter","He raises the ranks of whomever He wills — often through humility and knowledge.","raise"),
+ ("Al-Mu'izz","The Honorer","All honor comes from Him; He grants dignity to those who obey Him.","honor"),
+ ("Al-Mudhill","The Humiliator","He disgraces those who oppose Him — no army or wealth can prevent it.","honor"),
+ ("As-Sami","The All-Hearing","He hears every whisper and silent du'a at once, nothing distracts Him from you.","hear"),
+ ("Al-Baseer","The All-Seeing","He sees everything — even a black ant on a black rock in the darkest night.","hear"),
+ ("Al-Hakam","The Judge","His judgment is final and perfectly fair; on the Last Day He settles every dispute.","judge"),
+ ("Al-Adl","The Utterly Just","He never wrongs anyone by even an atom's weight.","judge"),
+ ("Al-Lateef","The Most Subtle and Kind","He is gentle with His servants, arranging good for them in ways they don't notice.","kind"),
+ ("Al-Khabeer","The All-Aware","He knows the hidden reality and inner secrets of all things.","know"),
+ ("Al-Haleem","The Most Forbearing","He does not rush to punish — He gives sinners time to turn back to Him.","patient"),
+ ("Al-Azeem","The Magnificent","His greatness is beyond imagination — we glorify it in every ruku of salah.","great"),
+ ("Al-Ghafoor","The All-Forgiving","He completely erases sins, however large, for those who seek His forgiveness.","forgive"),
+ ("Ash-Shakoor","The Most Appreciative","He rewards small deeds with enormous, multiplied rewards.","thank"),
+ ("Al-Aliyy","The Most High","He is above all of creation in His essence, rank, and power.","high"),
+ ("Al-Kabeer","The Most Great","His greatness surpasses everything — 'Allahu Akbar' declares it in every prayer.","great"),
+ ("Al-Hafeedh","The Preserver","He protects His servants and preserves their deeds so nothing is ever lost.","guard"),
+ ("Al-Muqeet","The Sustainer","He delivers to every living thing exactly the nourishment it needs.","give"),
+ ("Al-Haseeb","The Reckoner","He is sufficient for His servants and will take perfect account of every deed.","judge"),
+ ("Al-Jaleel","The Majestic","He is exalted in His attributes; hearts are humbled before His majesty.","great"),
+ ("Al-Kareem","The Most Generous","He gives beyond what anyone deserves and is too generous to turn away raised hands.","give"),
+ ("Ar-Raqeeb","The Watchful","He observes every deed, word, and thought — nothing escapes His watch.","guard"),
+ ("Al-Mujeeb","The Responsive","He answers the call of everyone who calls on Him — no du'a is wasted.","answer"),
+ ("Al-Wasi","The All-Encompassing","His mercy, knowledge, and provision are vast enough for all creation.","vast"),
+ ("Al-Hakeem","The All-Wise","Everything He decrees has perfect wisdom behind it, even when we can't see it.","wise"),
+ ("Al-Wadud","The Most Loving","He loves His righteous servants and places love for them in the hearts of others.","love"),
+ ("Al-Majeed","The Most Glorious","His glory combines majesty, generosity, and beauty in perfection.","great"),
+ ("Al-Ba'ith","The Resurrector","He will raise every human from the grave for the Day of Judgment.","resurrect"),
+ ("Ash-Shaheed","The Witness","He witnesses everything that happens — the ultimate witness over all deeds.","know"),
+ ("Al-Haqq","The Absolute Truth","He is the only unchanging reality; everything else depends on Him.","truth"),
+ ("Al-Wakeel","The Trustee","Whoever relies on Him finds Him sufficient — the best disposer of affairs.","trust"),
+ ("Al-Qawiyy","The All-Strong","His strength never weakens or tires.","power"),
+ ("Al-Mateen","The Firm","His power is unshakeable — nothing can bend or break His decree.","power"),
+ ("Al-Waliyy","The Protecting Friend","He is the closest ally of the believers, guiding them from darkness to light.","friend"),
+ ("Al-Hameed","The Praiseworthy","He deserves all praise in every situation — that's why we say 'Alhamdulillah'.","thank"),
+ ("Al-Muhsi","The All-Enumerating","He has counted everything precisely — every leaf, atom, and deed.","know"),
+ ("Al-Mubdi","The Initiator","He began all of creation from absolutely nothing.","begin"),
+ ("Al-Mu'id","The Restorer","He will bring creation back to life just as easily as He first created it.","begin"),
+ ("Al-Muhyi","The Giver of Life","He gives life to the dead earth, to bodies, and to hearts through guidance.","life"),
+ ("Al-Mumit","The Bringer of Death","Every soul tastes death only by His decree — at its exact appointed time.","life"),
+ ("Al-Hayy","The Ever-Living","His life is perfect and eternal — He never dies, sleeps, or tires.","life"),
+ ("Al-Qayyum","The Sustainer of All","He maintains all existence by Himself while depending on nothing.","sustain"),
+ ("Al-Wajid","The Perceiver","He finds and perceives whatever He wills — nothing is ever missing from Him.","know"),
+ ("Al-Majid","The Noble","His nobility and generosity are boundless.","great"),
+ ("Al-Wahid","The One","He is one in His essence and attributes — with no partner and no equal.","one"),
+ ("Al-Ahad","The Unique","He is absolutely one and indivisible — 'Qul huwa Allahu Ahad' opens Surah Al-Ikhlas.","one"),
+ ("As-Samad","The Eternal Refuge","All creation needs Him while He needs nothing — the name at the heart of Surah Al-Ikhlas.","one"),
+ ("Al-Qadir","The All-Capable","He has power over everything — nothing is difficult for Him.","able"),
+ ("Al-Muqtadir","The Omnipotent","His power dominates everything; no one can escape His decree.","able"),
+ ("Al-Muqaddim","The One Who Brings Forward","In His wisdom He advances whomever and whatever He wills.","order"),
+ ("Al-Mu'akhkhir","The One Who Delays","He delays things to their perfect time — including punishment, out of mercy.","order"),
+ ("Al-Awwal","The First","He existed before everything, with no beginning.","firstlast"),
+ ("Al-Akhir","The Last","He remains after everything ends, with no end.","firstlast"),
+ ("Az-Zahir","The Most Apparent","His existence is evident through every sign in creation.","firstlast"),
+ ("Al-Batin","The Most Hidden","His essence is hidden from eyes, yet He is closer to us than our jugular vein.","firstlast"),
+ ("Al-Wali","The Governor","He runs and manages the affairs of all creation.","friend"),
+ ("Al-Muta'ali","The Supremely Exalted","He is far above every limitation and everything creation attributes to Him.","high"),
+ ("Al-Barr","The Source of Goodness","Every kindness and good that reaches creation originates from Him.","kind"),
+ ("At-Tawwab","The Acceptor of Repentance","He turns to His servants so they repent — then accepts it, every single time.","forgive"),
+ ("Al-Muntaqim","The Just Requiter","He justly punishes those who persist in evil and oppression after all warnings.","judge"),
+ ("Al-Afuww","The Pardoner","He doesn't just forgive — He erases sins as if they never happened.","forgive"),
+ ("Ar-Ra'oof","The Most Compassionate","His tenderness protects His servants even from hardships they never know about.","mercy"),
+ ("Malik-ul-Mulk","The Owner of All Sovereignty","He gives kingship to whom He wills and strips it from whom He wills.","king"),
+ ("Dhul-Jalali wal-Ikram","The Possessor of Majesty and Honor","He combines awesome majesty with boundless generosity — a name the Prophet ﷺ urged us to call upon.","great"),
+ ("Al-Muqsit","The Equitable","He establishes perfect fairness and will restore every right to its owner.","judge"),
+ ("Al-Jami","The Gatherer","He will gather all of humanity on the Day of Judgment without missing a soul.","gather"),
+ ("Al-Ghani","The Self-Sufficient","He needs nothing and no one, while everything needs Him.","rich"),
+ ("Al-Mughni","The Enricher","He frees His servants from need and enriches whom He wills.","rich"),
+ ("Al-Mani","The Withholder of Harm","He blocks whatever He wills — nothing withheld by Him can be given by another.","extend"),
+ ("Ad-Darr","The Distresser","Harm only touches anyone by His wise decree — so we fear none but Him.","harm"),
+ ("An-Nafi","The Benefactor","All benefit flows from Him alone — no one can stop what He sends.","harm"),
+ ("An-Nur","The Light","He is the light of the heavens and the earth, guiding hearts out of darkness.","light"),
+ ("Al-Hadi","The Guide","Guidance to truth is His gift — no one is guided except by Him.","guide"),
+ ("Al-Badi","The Incomparable Originator","He creates in ways that have no precedent — 'Badi as-samawati wal-ard'.","create"),
+ ("Al-Baqi","The Everlasting","Everything perishes except Him — He remains forever.","eternal"),
+ ("Al-Warith","The Inheritor","When all creation passes away, everything returns to Him alone.","eternal"),
+ ("Ar-Rashid","The Guide to the Right Path","He directs all affairs to their right course with perfect wisdom.","guide"),
+ ("As-Saboor","The Most Patient","He delays punishment and keeps giving to those who disobey Him — no one is more patient than Allah.","patient"),
+]
+
+GENERAL = [
+ ("What are the 99 names of Allah collectively called?",
+  ["Asma ul-Husna","Ayat ul-Kursi","Kalimat ut-Tayyibah","Sifat ul-Ulya"],
+  "Asma ul-Husna means 'The Most Beautiful Names' — Allah says in the Quran: 'And to Allah belong the best names, so invoke Him by them' (7:180).","easy"),
+ ("According to the famous hadith in Bukhari and Muslim, what is promised to the one who 'ahsaha' (learns, counts and lives by) the 99 names of Allah?",
+  ["They will enter Paradise","They will never get sick","They will become wealthy","They will see the Prophet ﷺ in a dream"],
+  "The Prophet ﷺ said: 'Allah has ninety-nine names, one hundred minus one — whoever enumerates them will enter Paradise' (Bukhari & Muslim).","easy"),
+ ("Which two names of Allah appear in the Bismillah at the start of the Quran's surahs?",
+  ["Ar-Rahman and Ar-Raheem","Al-Malik and Al-Quddus","Al-Aziz and Al-Hakeem","Al-Hayy and Al-Qayyum"],
+  "Bismillah ir-Rahman ir-Raheem — 'In the name of Allah, the Most Merciful, the Especially Merciful' — opens 113 of the 114 surahs.","easy"),
+ ("Which two names of Allah are mentioned together in Ayat al-Kursi as He who is sustained by neither slumber nor sleep?",
+  ["Al-Hayy and Al-Qayyum","Al-Awwal and Al-Akhir","As-Sami and Al-Baseer","Al-Ghafoor and Ar-Raheem"],
+  "Ayat al-Kursi (2:255) opens with 'Allah — there is no deity except Him, Al-Hayy (the Ever-Living), Al-Qayyum (the Sustainer of All)'.","medium"),
+ ("Surah Al-Ikhlas describes Allah with which name, meaning 'The Eternal Refuge whom all creation needs'?",
+  ["As-Samad","Al-Wakeel","Al-Muhaymin","Al-Warith"],
+  "'Allahus-Samad' (112:2) — everything in existence depends on Him, while He depends on nothing.","easy"),
+ ("The last three verses of which surah contain a famous cluster of Allah's names, including Al-Khaliq, Al-Bari and Al-Musawwir?",
+  ["Surah Al-Hashr","Surah Al-Mulk","Surah Ya-Sin","Surah Al-Fath"],
+  "Surah Al-Hashr (59:22-24) lists over a dozen of Allah's names and ends: 'To Him belong the most beautiful names.'","medium"),
+ ("Which name of Allah is also the title of the 55th surah of the Quran?",
+  ["Ar-Rahman","Al-Kareem","An-Nur","Al-Fattah"],
+  "Surah Ar-Rahman is named after Allah's name 'The Most Merciful' and repeats: 'So which of the favors of your Lord would you deny?'","easy"),
+ ("What does the word 'Abd' mean in names like Abdullah and Abdur-Rahman?",
+  ["Servant of","Friend of","Beloved of","Chosen by"],
+  "Muslims are named 'Abd' + one of Allah's names — Abdur-Rahman means 'servant of the Most Merciful', a name the Prophet ﷺ said Allah loves.","easy"),
+ ("The Prophet ﷺ encouraged calling on Allah in du'a with 'Ya Dhal-Jalali wal-Ikram.' What does it mean?",
+  ["O Possessor of Majesty and Honor","O Most Forgiving, Most Kind","O Light of the Heavens","O First and Last"],
+  "The Prophet ﷺ said: 'Hold fast to (saying) Ya Dhal-Jalali wal-Ikram' — combining Allah's majesty and generosity in one call.","medium"),
+ ("Which pair of Allah's names shows that He is both before everything and after everything?",
+  ["Al-Awwal and Al-Akhir","Az-Zahir and Al-Batin","Al-Mubdi and Al-Mu'id","Al-Muhyi and Al-Mumit"],
+  "In Surah Al-Hadid (57:3): 'He is Al-Awwal (the First) and Al-Akhir (the Last), Az-Zahir and Al-Batin, and He knows all things.'","medium"),
+ ("In Surah An-Nur, Allah calls Himself 'the ___ of the heavens and the earth.'",
+  ["Light","King","Guardian","Creator"],
+  "'Allah is the Light (An-Nur) of the heavens and the earth' (24:35) — one of the most famous verses of the Quran.","medium"),
+ ("Which name of Allah do Muslims echo when they say 'Alhamdulillah'?",
+  ["Al-Hameed","Ash-Shakoor","Al-Majeed","Al-Barr"],
+  "Al-Hameed means the Praiseworthy — 'Alhamdulillah' declares that all praise belongs to Him in every circumstance.","medium"),
+]
+
+random.seed(99)
+qs = []
+names = [n[0] for n in N]
+for i,(name,meaning,note,grp) in enumerate(N):
+    others = [x for x in N if x[3] != grp]
+    if i % 2 == 0:
+        # name -> meaning
+        distract = [x[1] for x in random.sample(others,3)]
+        opts = [{"text":meaning,"correct":True}]+[{"text":d,"correct":False} for d in distract]
+        qtext = f"What does Allah's name '{name}' mean?"
+    else:
+        # meaning -> name
+        distract = [x[0] for x in random.sample(others,3)]
+        opts = [{"text":name,"correct":True}]+[{"text":d,"correct":False} for d in distract]
+        qtext = f"Which name of Allah means '{meaning}'?"
+    diff = "easy" if i < 20 else ("medium" if i < 70 else "hard")
+    qs.append({"surah_id":None,"category":"names_of_allah","question_text":qtext,
+               "question_type":"multiple_choice","options":opts,
+               "explanation":f"{name} — '{meaning}'. {note}","difficulty":diff})
+
+for qtext,opts,expl,diff in GENERAL:
+    qs.append({"surah_id":None,"category":"names_of_allah","question_text":qtext,
+               "question_type":"multiple_choice",
+               "options":[{"text":opts[0],"correct":True}]+[{"text":o,"correct":False} for o in opts[1:]],
+               "explanation":expl,"difficulty":diff})
+
+json.dump(qs,open('/private/tmp/claude-501/-Users-zaknurie/a3537a7e-b4a8-41c9-af29-f7109f0c1150/scratchpad/names_of_allah.json','w'),indent=1)
+print(len(qs),"questions generated")

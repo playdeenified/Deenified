@@ -34,6 +34,14 @@ Future<List<Map<String, dynamic>>> practiceQuestions(
   return await SupabaseService.instance.getPracticeQuestions(category);
 }
 
+/// Provider for per-category trivia progress (answered / total pool)
+@riverpod
+Future<Map<String, Map<String, int>>> categoryProgress(
+  CategoryProgressRef ref,
+) async {
+  return await SupabaseService.instance.getCategoryProgress();
+}
+
 /// Provider for today's daily challenge
 @riverpod
 Future<Map<String, dynamic>?> todayDailyChallenge(
