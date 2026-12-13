@@ -19,7 +19,7 @@ dependencies:
   supabase_flutter: ^2.8.3
   
   # Payments
-  purchases_flutter: ^8.5.1
+  purchases_flutter: ^9.10.8
   
   # Audio
   just_audio: ^0.10.5
@@ -32,7 +32,6 @@ dependencies:
   flutter_svg: ^2.0.16
   cached_network_image: ^3.4.1
   shimmer: ^3.0.0
-  video_player: ^2.9.2
   
   # Networking
   http: ^1.2.2

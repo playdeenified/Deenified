@@ -1,0 +1,72 @@
+{
+  "identifier": "1F243944-B5FB-4B49-96DC-D9D5BCF72969",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "5BA339C9-6C7A-4A66-B491-A3763CDA2EC2",
+      "localizations": [
+        {
+          "description": "Full Deenified access",
+          "displayName": "Deenified Pro",
+          "locale": "en_US"
+        }
+      ],
+      "name": "Deenified Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "11.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "A9B1A1F7-7BCE-4FC8-9E9D-D97C03B0449C",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Qur\u2019an reading, recitation, and Islamic trivia.",
+              "displayName": "Deenified Pro Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "df_11.99_1m",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Deenified Pro Monthly",
+          "subscriptionGroupID": "5BA339C9-6C7A-4A66-B491-A3763CDA2EC2",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "59.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "BF193D23-316D-40C0-97CD-0426173B7F77",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Qur\u2019an reading, recitation, and Islamic trivia.",
+              "displayName": "Deenified Pro Yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "df_59.99_1y",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Deenified Pro Yearly",
+          "subscriptionGroupID": "5BA339C9-6C7A-4A66-B491-A3763CDA2EC2",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

@@ -26,11 +26,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
       label: 'Surah',
     ),
     _NavItem(
-      icon: Icons.headphones_outlined,
-      activeIcon: Icons.headphones,
-      label: 'Stories',
-    ),
-    _NavItem(
       icon: Icons.auto_awesome_outlined,
       activeIcon: Icons.auto_awesome,
       label: 'Trivia',
@@ -45,7 +40,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
   final List<String> _routes = [
     AppRoutes.home,
     AppRoutes.surahs,
-    AppRoutes.stories,
     AppRoutes.practice,
     AppRoutes.profile,
   ];

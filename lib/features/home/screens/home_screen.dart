@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/daily_verses.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
 import '../../../shared/widgets/widgets.dart';
@@ -41,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              sliver: SliverToBoxAdapter(child: _StatsRow(userAsync: userAsync)),
+              sliver: const SliverToBoxAdapter(child: _StatsRow()),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
             SliverPadding(
@@ -376,17 +377,16 @@ class _ContinueReadingCard extends StatelessWidget {
 // Stats row: Streak + Today
 // ---------------------------------------------------------------------------
 
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.userAsync});
-
-  final AsyncValue<Map<String, dynamic>?> userAsync;
+class _StatsRow extends ConsumerWidget {
+  const _StatsRow();
 
   @override
-  Widget build(BuildContext context) {
-    final user = userAsync.valueOrNull;
-    final streak = (user?['current_streak'] as int?) ?? 0;
-    // Today minutes — placeholder for now; replace once activity tracking lands.
-    const minutesToday = 0;
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Both values come from the activity tracker (see activity_provider.dart).
+    // `select` keeps this row from rebuilding on every 5-second timer tick.
+    final streak = ref.watch(activityProvider.select((s) => s.currentStreak));
+    final minutesToday =
+        ref.watch(activityProvider.select((s) => s.minutesToday));
 
     return Row(
       children: [
@@ -430,7 +430,7 @@ class _StatsRow extends StatelessWidget {
               ),
             ),
             label: 'TODAY',
-            value: '$minutesToday minutes',
+            value: '$minutesToday ${minutesToday == 1 ? 'minute' : 'minutes'}',
           ),
         ),
       ],
@@ -507,15 +507,18 @@ class _StatCard extends StatelessWidget {
 // Verse of the day card
 // ---------------------------------------------------------------------------
 
-class _VerseOfTheDayCard extends StatelessWidget {
+class _VerseOfTheDayCard extends ConsumerWidget {
   const _VerseOfTheDayCard();
 
   @override
-  Widget build(BuildContext context) {
-    // TODO: pull from a daily verse table. Hardcoded for now to match design.
-    const arabic = 'إِنَّ مَعَ الْعُسْرِ يُسْرًا';
-    const translation = '"Indeed, with hardship comes ease."';
-    const source = 'Ash-Sharh · 94:6';
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Watching the tracker's current day rebuilds this card when the date
+    // rolls over (at midnight, or when the app is reopened on a new day).
+    final day = ref.watch(activityProvider.select((s) => s.day));
+    final verse = verseOfTheDay(DateTime.parse(day));
+    final arabic = verse.arabic;
+    final translation = '\u201C${verse.translation}\u201D';
+    final source = verse.source;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -530,31 +533,29 @@ class _VerseOfTheDayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'VERSE OF THE DAY',
-                style: GoogleFonts.outfit(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkGold,
-                  letterSpacing: 1.6,
-                ),
+          Text(
+            'VERSE OF THE DAY',
+            style: GoogleFonts.outfit(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: AppColors.darkGold,
+              letterSpacing: 1.6,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Arabic gets the full card width — daily verses vary in length.
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              arabic,
+              textAlign: TextAlign.right,
+              textDirection: TextDirection.rtl,
+              style: GoogleFonts.amiri(
+                fontSize: 22,
+                color: AppColors.textPrimary,
+                height: 1.6,
               ),
-              const Spacer(),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  arabic,
-                  textAlign: TextAlign.right,
-                  style: GoogleFonts.amiri(
-                    fontSize: 22,
-                    color: AppColors.textPrimary,
-                    height: 1.3,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(

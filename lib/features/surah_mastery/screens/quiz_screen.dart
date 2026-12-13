@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../providers/activity_provider.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../services/supabase_service.dart';
 
@@ -160,10 +161,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         _answerSubmitted = false;
       });
     } else {
-      // Quiz complete — update streak if daily challenge
-      if (_isDailyChallenge) {
-        SupabaseService.instance.updateStreak();
-      }
+      // Quiz complete — finishing any quiz counts today toward the streak.
+      ref.read(activityProvider.notifier).recordActivity();
       setState(() {
         _quizComplete = true;
       });

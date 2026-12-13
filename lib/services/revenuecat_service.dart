@@ -88,7 +88,8 @@ class RevenueCatService {
   /// Purchase a package
   Future<CustomerInfo?> purchasePackage(Package package) async {
     try {
-      final customerInfo = await Purchases.purchasePackage(package);
+      final result = await Purchases.purchase(PurchaseParams.package(package));
+      final customerInfo = result.customerInfo;
 
       // Sync to Supabase after successful purchase
       await syncSubscriptionToSupabase(customerInfo);

@@ -15,7 +15,9 @@ class ValueStackScreen extends ConsumerWidget {
         return SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight - AppSpacing.lg * 2),
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight - AppSpacing.lg * 2,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -25,14 +27,21 @@ class ValueStackScreen extends ConsumerWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                _buildValueItem(context, 'Full Access to 37 Juz Amma Tracks',
-                    'Value: \$49'),
                 _buildValueItem(
-                    context, 'Unlimited Audio Stories', 'Value: \$29/mo'),
+                  context,
+                  'Full Access to 37 Juz Amma Tracks',
+                  'Learn at your own pace',
+                ),
                 _buildValueItem(
-                    context, 'Advanced Quizzes & Analytics', 'Value: \$19/mo'),
+                  context,
+                  'Advanced Quizzes & Analytics',
+                  'Build your knowledge every day',
+                ),
                 _buildValueItem(
-                    context, 'Daily Deen Challenges', 'Value: Priceless'),
+                  context,
+                  'Daily Deen Challenges',
+                  'Make learning a daily habit',
+                ),
                 const SizedBox(height: AppSpacing.lg),
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
@@ -43,20 +52,17 @@ class ValueStackScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       Text(
-                        'Total Value',
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: AppColors.richBlack,
-                                ),
+                        'Your learning, together',
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: AppColors.richBlack),
                       ),
                       Text(
-                        '\$100+/month',
-                        style:
-                            Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                  color: AppColors.richBlack,
-                                  fontWeight: FontWeight.bold,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
+                        'One Pro membership',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: AppColors.richBlack,
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                     ],
                   ),
@@ -88,16 +94,12 @@ class ValueStackScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  text,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                Text(text, style: Theme.of(context).textTheme.titleMedium),
                 Text(
                   subtext,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textTertiary,
-                        decoration: TextDecoration.lineThrough,
-                      ),
+                    color: AppColors.textTertiary,
+                  ),
                 ),
               ],
             ),

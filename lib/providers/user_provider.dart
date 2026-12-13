@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/supabase_service.dart';
+import 'activity_provider.dart';
 
 part 'user_provider.g.dart';
 
@@ -17,24 +18,22 @@ class UserProfile extends _$UserProfile {
     await SupabaseService.instance.updateUserProfile(data);
     ref.invalidateSelf();
   }
-
-  /// Update streak
-  Future<void> updateStreak() async {
-    await SupabaseService.instance.updateStreak();
-    ref.invalidateSelf();
-  }
 }
 
-/// Provider for current streak
+/// Provider for current streak.
+///
+/// Comes from the activity tracker, which shows 0 once a full day has been
+/// missed (the raw `current_streak` column can be stale).
 @riverpod
 int currentStreak(CurrentStreakRef ref) {
-  final profile = ref.watch(userProfileProvider).valueOrNull;
-  return profile?['current_streak'] ?? 0;
+  return ref.watch(activityProvider.select((s) => s.currentStreak));
 }
 
 /// Provider for longest streak
 @riverpod
 int longestStreak(LongestStreakRef ref) {
   final profile = ref.watch(userProfileProvider).valueOrNull;
-  return profile?['longest_streak'] ?? 0;
+  final remote = (profile?['longest_streak'] as num?)?.toInt() ?? 0;
+  final local = ref.watch(activityProvider.select((s) => s.longestStreak));
+  return local > remote ? local : remote;
 }

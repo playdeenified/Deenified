@@ -17,13 +17,6 @@ class SocialProofScreen extends ConsumerWidget {
       color: Color(0xFF6C63FF),
     ),
     _Testimonial(
-      name: 'Omar K.',
-      quote:
-          'My kids actually ask ME to open the app. The audio stories are incredible.',
-      stars: 5,
-      color: Color(0xFF2EC4B6),
-    ),
-    _Testimonial(
       name: 'Aisha M.',
       quote:
           'I\'m a busy medical student. 5 minutes a day keeps me connected to my Deen.',

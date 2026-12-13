@@ -40,7 +40,7 @@ class LearningStyleScreen extends ConsumerWidget {
                   context,
                   ref,
                   label: 'Auditory',
-                  subLabel: 'Listening to stories & recitations',
+                  subLabel: 'Listening to recitations',
                   icon: Icons.headphones,
                   value: 'auditory',
                   isSelected: state.learningStyle == 'auditory',

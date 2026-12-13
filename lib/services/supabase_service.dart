@@ -56,7 +56,7 @@ class SupabaseService {
 
   /// Delete the current user's account and all associated data.
   /// Uses a security-definer RPC that deletes from auth.users,
-  /// which cascades to public.users and story_progress.
+  /// which cascades to public.users and the user's other rows.
   Future<void> deleteAccount() async {
     await client.rpc('delete_own_account');
   }
@@ -212,59 +212,6 @@ class SupabaseService {
         .inFilter('id', questionIds);
   }
 
-  // ============ AUDIO STORIES ============
-
-  /// Get all audio stories
-  Future<List<Map<String, dynamic>>> getAudioStories() async {
-    return await client
-        .from('audio_stories')
-        .select()
-        .order('order_index', ascending: true);
-  }
-
-  /// Get story by ID
-  Future<Map<String, dynamic>?> getAudioStory(String id) async {
-    return await client
-        .from('audio_stories')
-        .select()
-        .eq('id', id)
-        .maybeSingle();
-  }
-
-  /// Get story progress
-  Future<Map<String, dynamic>?> getStoryProgress(String storyId) async {
-    final userId = currentUser?.id;
-    if (userId == null) return null;
-
-    return await client
-        .from('story_progress')
-        .select()
-        .eq('user_id', userId)
-        .eq('story_id', storyId)
-        .maybeSingle();
-  }
-
-  /// Update story progress (save playback position)
-  Future<void> updateStoryProgress({
-    required String storyId,
-    required int positionSeconds,
-    bool completed = false,
-  }) async {
-    final userId = currentUser?.id;
-    if (userId == null) return;
-
-    await client.from('story_progress').upsert(
-      {
-        'user_id': userId,
-        'story_id': storyId,
-        'playback_position_seconds': positionSeconds,
-        'completed': completed,
-        'completed_at': completed ? DateTime.now().toIso8601String() : null,
-      },
-      onConflict: 'user_id,story_id',
-    );
-  }
-
   // ============ SUBSCRIPTION ============
 
   /// Update subscription status in Supabase
@@ -281,16 +228,5 @@ class SupabaseService {
       'subscription_expires_at': expiresAt?.toIso8601String(),
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('id', userId);
-  }
-
-  // ============ STREAKS ============
-
-  /// Call the database function to update streak
-  /// Should be called after a user completes a daily challenge
-  Future<void> updateStreak() async {
-    final userId = currentUser?.id;
-    if (userId == null) return;
-
-    await client.rpc('update_user_streak', params: {'p_user_id': userId});
   }
 }

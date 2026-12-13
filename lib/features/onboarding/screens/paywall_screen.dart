@@ -73,19 +73,20 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             .firstWhere((p) => p.packageType == PackageType.monthly);
       }
     } catch (_) {
-      return _packages.firstOrNull;
+      // Never charge a different billing period if the chosen plan is missing.
+      return null;
     }
   }
 
   /// Get a package's price string by type, with fallback
-  String _priceFor(PackageType type, String fallback) {
+  String _priceFor(PackageType type) {
     try {
       return _packages
           .firstWhere((p) => p.packageType == type)
           .storeProduct
           .priceString;
     } catch (_) {
-      return fallback;
+      return 'Unavailable';
     }
   }
 
@@ -199,7 +200,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           return SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - AppSpacing.lg * 2),
+              constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - AppSpacing.lg * 2),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -228,8 +230,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
                   // Value Props
                   _buildValueProp(
-                    icon: Icons.headphones,
-                    text: 'Unlimited Audio Stories',
+                    icon: Icons.menu_book_rounded,
+                    text: 'Qur\'an Reader with Recitation',
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _buildValueProp(
@@ -251,14 +253,15 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
                   if (_isLoading)
                     const Center(
-                      child: CircularProgressIndicator(color: AppColors.metallicGold),
+                      child: CircularProgressIndicator(
+                          color: AppColors.metallicGold),
                     )
                   else ...[
                     // Yearly Plan
                     _buildPricingCard(
                       title: 'Yearly Access',
-                      subtitle: '${_priceFor(PackageType.annual, '\$59.99')}/year',
-                      price: _priceFor(PackageType.annual, '\$59.99'),
+                      subtitle: '${_priceFor(PackageType.annual)}/year',
+                      price: _priceFor(PackageType.annual),
                       period: '/year',
                       badge: 'Best Value',
                       isSelected: _selectedPlan == 'yearly',
@@ -271,7 +274,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     _buildPricingCard(
                       title: 'Monthly Access',
                       subtitle: 'Billed monthly',
-                      price: _priceFor(PackageType.monthly, '\$11.99'),
+                      price: _priceFor(PackageType.monthly),
                       period: '/mo',
                       isSelected: _selectedPlan == 'monthly',
                       onTap: () => setState(() => _selectedPlan = 'monthly'),
@@ -295,7 +298,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   const SizedBox(height: AppSpacing.sm),
 
                   Text(
-                    'Cancel anytime. No hidden fees.',
+                    'Subscriptions renew automatically until canceled. Cancel anytime in your store settings.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: AppColors.textTertiary,
                         ),
@@ -321,15 +324,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       GestureDetector(
-                        onTap: () => _launchUrl('https://deenified.com/pages/terms'),
+                        onTap: () =>
+                            _launchUrl('https://deenified.com/pages/terms'),
                         child: Text(
                           'Terms of Use',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.metallicGold,
-                                decoration: TextDecoration.underline,
-                                decorationColor: AppColors.metallicGold,
-                                fontSize: 12,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.metallicGold,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: AppColors.metallicGold,
+                                    fontSize: 12,
+                                  ),
                         ),
                       ),
                       Padding(
@@ -347,12 +352,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                             _launchUrl('https://deenified.com/pages/privacy'),
                         child: Text(
                           'Privacy Policy',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.metallicGold,
-                                decoration: TextDecoration.underline,
-                                decorationColor: AppColors.metallicGold,
-                                fontSize: 12,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.metallicGold,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: AppColors.metallicGold,
+                                    fontSize: 12,
+                                  ),
                         ),
                       ),
                     ],

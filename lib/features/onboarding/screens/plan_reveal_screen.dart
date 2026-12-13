@@ -19,7 +19,7 @@ class PlanRevealScreen extends ConsumerWidget {
 
   static const _styleLabels = {
     'visual': 'Visual — quizzes & reading',
-    'auditory': 'Auditory — stories & recitation',
+    'auditory': 'Auditory — listening & recitation',
     'both': 'A mix of everything',
   };
 

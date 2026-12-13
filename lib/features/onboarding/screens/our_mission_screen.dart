@@ -84,7 +84,7 @@ class OurMissionScreen extends ConsumerWidget {
                   child: Text(
                     'Low iman isn\'t always rebellion — often it\'s just burnout. '
                     'Deenified teaches Qur\'an and Islamic knowledge through '
-                    'cinematic audio stories and fun, gamified trivia. '
+                    'guided recitation and fun, gamified trivia. '
                     'Built for students, professionals, and parents.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(

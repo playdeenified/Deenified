@@ -39,9 +39,9 @@ class FeaturesScreen extends ConsumerWidget {
                 ),
                 _buildFeature(
                   context,
-                  title: 'Audio Originals',
-                  description: 'Immersive stories from the Seerah.',
-                  icon: Icons.headphones,
+                  title: 'Qur\'an Reader',
+                  description: 'Listen and follow along, word by word.',
+                  icon: Icons.menu_book_rounded,
                 ),
                 _buildFeature(
                   context,

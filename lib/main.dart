@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'services/revenuecat_service.dart';
+import 'shared/widgets/activity_tracker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -127,6 +128,9 @@ class DeenifiedApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: appRouter,
+      // Tracks foreground time for the home screen's "TODAY" timer + streak.
+      builder: (context, child) =>
+          ActivityTracker(child: child ?? const SizedBox.shrink()),
     );
   }
 }

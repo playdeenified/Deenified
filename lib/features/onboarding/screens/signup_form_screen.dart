@@ -83,6 +83,7 @@ class _SignupFormScreenState extends ConsumerState<SignupFormScreen> {
 
         if (user != null) {
           await RevenueCatService.instance.login(user.id);
+          if (!mounted) return;
           context.go('/home');
         } else {
           // Should not happen once email confirmation is disabled in Supabase,
@@ -323,7 +324,8 @@ class _SignupFormScreenState extends ConsumerState<SignupFormScreen> {
                         text: 'By creating an account, you agree to our '),
                     WidgetSpan(
                       child: GestureDetector(
-                        onTap: () => _launchUrl('https://deenified.com/pages/terms'),
+                        onTap: () =>
+                            _launchUrl('https://deenified.com/pages/terms'),
                         child: Text(
                           'Terms of Service',
                           style:

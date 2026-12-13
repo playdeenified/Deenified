@@ -11,8 +11,6 @@ import '../../features/surah_mastery/screens/surah_detail_screen.dart';
 import '../../features/surah_mastery/screens/surah_search_screen.dart';
 import '../../features/surah_mastery/screens/quiz_screen.dart';
 import '../../features/surah_mastery/screens/surah_reader_screen.dart';
-import '../../features/audio_stories/screens/stories_list_screen.dart';
-import '../../features/audio_stories/screens/audio_player_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/practice/screens/practice_screen.dart';
 import '../../features/subscription/screens/renewal_paywall_screen.dart';
@@ -27,8 +25,6 @@ class AppRoutes {
   static const surahSearch = '/search';
   static const surahDetail = '/surah/:id';
   static const quiz = '/quiz/:surahId';
-  static const stories = '/stories';
-  static const player = '/player/:id';
   static const profile = '/profile';
   static const practice = '/practice';
   static const practiceQuiz = '/practice-quiz/:category';
@@ -100,12 +96,6 @@ final appRouter = GoRouter(
           ),
         ),
         GoRoute(
-          path: AppRoutes.stories,
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: StoriesListScreen(),
-          ),
-        ),
-        GoRoute(
           path: AppRoutes.profile,
           pageBuilder: (context, state) => const NoTransitionPage(
             child: ProfileScreen(),
@@ -150,14 +140,6 @@ final appRouter = GoRouter(
           state,
           SurahReaderScreen(surahId: int.parse(id), surahName: name),
         );
-      },
-    ),
-
-    GoRoute(
-      path: AppRoutes.player,
-      pageBuilder: (context, state) {
-        final id = state.pathParameters['id']!;
-        return _fadePage(state, AudioPlayerScreen(storyId: id));
       },
     ),
 

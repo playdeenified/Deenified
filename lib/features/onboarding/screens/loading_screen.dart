@@ -31,7 +31,7 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
     'Building your plan...',
     'Analyzing your learning style...',
     'Selecting your starting Surahs...',
-    'Curating audio stories...',
+    'Preparing your recitations...',
     'Personalizing your daily goals...',
     'Almost ready...',
   ];

@@ -69,7 +69,7 @@ class HeroScreen extends ConsumerWidget {
                 Text(
                   'Low iman often isn\'t rebellion — it\'s burnout. '
                   'Deenified makes the Qur\'an easy to return to through '
-                  'cinematic audio stories and fun, gamified trivia.',
+                  'guided recitation and fun, gamified trivia.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,

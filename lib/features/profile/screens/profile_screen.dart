@@ -8,6 +8,7 @@ import '../../../providers/providers.dart';
 import '../../../services/revenuecat_service.dart';
 import '../../../services/supabase_service.dart';
 import '../../../shared/widgets/widgets.dart';
+import 'acknowledgements_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -133,6 +134,17 @@ class ProfileScreen extends ConsumerWidget {
           ),
           _buildMenuItem(
             context,
+            icon: Icons.info_outline,
+            title: 'Acknowledgements',
+            subtitle: 'Qur’an sources and open-source licenses',
+            onTap: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(
+                builder: (_) => const AcknowledgementsScreen(),
+              ),
+            ),
+          ),
+          _buildMenuItem(
+            context,
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy Policy',
             subtitle: null,
@@ -203,7 +215,9 @@ class ProfileScreen extends ConsumerWidget {
         ),
         content: const Text(
           'This will permanently delete your account and all your data '
-          '(progress, streaks, story history). This action cannot be undone.',
+          '(progress and streaks). This action cannot be undone. '
+          'Deleting your account does not cancel your subscription. '
+          'Use Manage Subscription to cancel it with your store.',
         ),
         actions: [
           TextButton(
@@ -409,7 +423,7 @@ class _HelpSupportPage extends StatelessWidget {
             context,
             question: 'How do streaks work?',
             answer:
-                'Complete a Daily Challenge each day to build your streak. If you miss a day, your current streak resets to 0 but your longest streak record is preserved forever.',
+                'Spend at least a minute learning in Deenified or finish any quiz each day to build your streak. If you miss a day, your current streak resets to 0 but your longest streak record is preserved forever.',
           ),
           _buildFaqItem(
             context,
@@ -422,12 +436,6 @@ class _HelpSupportPage extends StatelessWidget {
             question: 'How is the Daily Challenge generated?',
             answer:
                 'Each day at midnight UTC, the app selects 7 random questions from our question bank. Everyone gets the same challenge for that day.',
-          ),
-          _buildFaqItem(
-            context,
-            question: 'Can I resume audio stories where I left off?',
-            answer:
-                'Absolutely. Your playback position is saved automatically. When you reopen a story, it picks up right where you stopped.',
           ),
           _buildFaqItem(
             context,
