@@ -8,6 +8,7 @@ import 'package:deenified/features/impostor/round_dashboard.dart';
 import 'package:deenified/features/impostor/round_result.dart';
 import 'package:deenified/features/impostor/round_screen.dart';
 import 'package:deenified/features/impostor/swipe_reveal.dart';
+import 'package:deenified/features/impostor/widgets.dart';
 import 'package:deenified/features/impostor/word_bank.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +42,27 @@ void main() {
           expect(card.hint, impostor && hints ? round.answer.hint : null);
         }
       }
+    }
+  });
+
+  test('every seat can start, excluding only the last starter on replay', () {
+    const names = ['Yusuf', 'Idris', 'Amina', 'Noor', 'Zainab'];
+    final random = Random(132);
+    for (final previous in <int?>[null, ...names.asMap().keys]) {
+      final starters = <int>{};
+      for (var i = 0; i < 100; i++) {
+        final round = ImpostorRound.deal(
+          names: names,
+          impostorCount: 2,
+          hints: false,
+          answer: wordBank.first,
+          random: random,
+          previousSpeaker: previous,
+        );
+        starters.add(round.firstSpeaker);
+      }
+      expect(starters,
+          unorderedEquals(names.asMap().keys.where((i) => i != previous)));
     }
   });
 
@@ -114,6 +136,17 @@ void main() {
     });
   }
 
+  testWidgets('three players start immediately with one impostor',
+      (tester) async {
+    await _open(tester);
+    expect(find.text('Max 1 for 3 players'), findsOneWidget);
+    await _tap(tester, 'START GAME');
+    final round = tester.widget<RoundScreen>(find.byType(RoundScreen)).round;
+    expect(round.names, ['Player 1', 'Player 2', 'Player 3']);
+    expect(round.impostors, hasLength(1));
+    expect(find.text('CARD 1 OF 3'), findsOneWidget);
+  });
+
   testWidgets('inline names, invite row, role limits and removal',
       (tester) async {
     await _open(tester);
@@ -124,9 +157,9 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
     expect(find.text('Player names'), findsNothing);
     expect(find.text('Discussion timer'), findsNothing);
-    await tester.tap(find.byTooltip('Increase impostors'));
-    await tester.pumpAndSettle();
-    expect(find.text('Add players first (need 5)'), findsOneWidget);
+    final plus = find.widgetWithIcon(IconButton, Icons.add_rounded);
+    bool canAddImpostor() => tester.widget<IconButton>(plus).onPressed != null;
+    expect(canAddImpostor(), isFalse);
     await tester.enterText(find.byType(TextField).first, 'player 2 ');
     await tester.pump();
     expect(find.text('Give each player a different name.'), findsOneWidget);
@@ -134,15 +167,19 @@ void main() {
     expect(find.byType(RoundScreen), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'Maryam');
     await _tap(tester, 'Add Player');
+    expect(canAddImpostor(), isFalse);
     await _tap(tester, 'Add Player');
     expect(find.text('5 PLAYERS'), findsOneWidget);
-    await tester.tap(find.byTooltip('Increase impostors'));
+    expect(canAddImpostor(), isTrue);
+    await tester.tap(plus);
     await tester.pumpAndSettle();
     expect(find.text('2'), findsOneWidget);
+    expect(canAddImpostor(), isFalse);
     await tester.enterText(find.byType(TextField).last, 'Ali');
     await tester.tap(find.byTooltip('Remove player 4'));
     await tester.pumpAndSettle();
     expect(find.text('4 PLAYERS'), findsOneWidget);
+    expect(canAddImpostor(), isFalse);
     expect(find.text('1'), findsOneWidget);
     await _tap(tester, 'START GAME');
     final round = tester.widget<RoundScreen>(find.byType(RoundScreen)).round;
@@ -189,8 +226,7 @@ void main() {
     expect(find.text('CARD 1 OF 100'), findsOneWidget);
   });
 
-  testWidgets(
-      'private handoff leads straight to the dashboard, hold, reveal and replay',
+  testWidgets('private handoff, manual round start, hold, reveal and replay',
       (tester) async {
     await _open(tester);
     await _tap(tester, 'Impostor Hints');
@@ -240,6 +276,35 @@ void main() {
     expect(find.text(round.answer.word), findsNothing);
     await _tap(tester, 'NEXT PLAYER');
     expect(find.text('CARD 1 OF 3'), findsOneWidget);
+  });
+
+  testWidgets('Play again picks a different starter and displays their name',
+      (tester) async {
+    await _open(tester);
+    const names = ['Yusuf', 'Idris', 'Amina'];
+    for (var i = 0; i < names.length; i++) {
+      await tester.enterText(find.byType(TextField).at(i), names[i]);
+    }
+    await _tap(tester, 'START GAME');
+    final first = tester.widget<RoundScreen>(find.byType(RoundScreen)).round;
+    await _deal(tester, first);
+    expect(find.text('${names[first.firstSpeaker]} starts the round'),
+        findsOneWidget);
+
+    final hold = await tester.press(find.text('Who was it? Hold'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await hold.up();
+    await tester.pumpAndSettle();
+    await _tap(tester, 'PLAY AGAIN');
+    await _swipeThroughCards(tester, names.length);
+    await _tap(tester, 'START ROUND');
+    final next =
+        tester.widget<RoundDashboard>(find.byType(RoundDashboard)).round;
+    expect(next.names, names);
+    expect(next.firstSpeaker, isNot(first.firstSpeaker));
+    expect(find.text('${names[next.firstSpeaker]} starts the round'),
+        findsOneWidget);
   });
 
   testWidgets(
@@ -353,6 +418,23 @@ void main() {
     expect(find.byType(CardUnderlay), findsNothing);
   });
 
+  testWidgets('Reduce Motion opens the round without an animated handoff',
+      (tester) async {
+    await _showFirstCard(tester, reduceMotion: true);
+    await _swipeThroughCards(tester, 3);
+    await tester.pumpAndSettle();
+    expect(find.byType(RoundDashboard), findsNothing);
+    await tester.tap(find.text('START ROUND'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('private-card')), findsNothing);
+    expect(
+        tester
+            .widget<RoundDashboard>(find.byType(RoundDashboard))
+            .entrance
+            .value,
+        1);
+  });
+
   testWidgets('only an upward swipe reveals a card and reversing conceals it',
       (tester) async {
     await _open(tester);
@@ -442,8 +524,11 @@ void main() {
       await tester.pumpAndSettle();
       await _tap(tester, 'NEXT PLAYER');
     }
+    expect(find.text('NEXT PLAYER'), findsNothing);
+    await _tap(tester, 'START ROUND');
     await tester.drag(card, const Offset(0, -100));
     await tester.pumpAndSettle();
+    await _tap(tester, 'START ROUND');
     expect(find.text('CARD 3 OF 3'), findsOneWidget);
     final finger = await tester.startGesture(tester.getCenter(card));
     await finger.moveBy(const Offset(0, -170));
@@ -451,10 +536,74 @@ void main() {
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     await finger.cancel();
     await tester.pumpAndSettle();
-    expect(find.text('Swipe up to reveal'), findsOneWidget);
-    await tester.drag(card, const Offset(0, -170));
-    await tester.pumpAndSettle();
+    expect(find.byType(CardUnderlay), findsNothing);
+    expect(find.byType(RoundDashboard), findsNothing);
+    expect(find.text('CARD 3 OF 3'), findsOneWidget);
+  });
+
+  testWidgets('the last player can peek repeatedly until they tap Start round',
+      (tester) async {
+    await _open(tester);
+    await _tap(tester, 'Add Player');
+    await _tap(tester, 'START GAME');
+    await _swipeThroughCards(tester, 4);
+    final card = find.byKey(const ValueKey('private-card'));
+    final start = find.widgetWithText(GameButton, 'START ROUND');
+    final round = tester.widget<RoundScreen>(find.byType(RoundScreen)).round;
+    final secret = round.cardFor(3).word ?? 'Impostor';
+    for (var i = 0; i < 2; i++) {
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('CARD 4 OF 4'), findsOneWidget);
+      expect(find.text('NEXT PLAYER'), findsNothing);
+      expect(tester.widget<GameButton>(start).onPressed, isNotNull);
+      expect(find.byType(RoundDashboard), findsNothing);
+      final finger = await tester.startGesture(tester.getCenter(card));
+      await finger.moveBy(const Offset(0, -180));
+      await tester.pump();
+      expect(find.text(secret), findsOneWidget);
+      expect(tester.widget<GameButton>(start).onPressed, isNull);
+      await finger.up();
+      await tester.pump();
+      expect(find.byType(CardUnderlay), findsNothing);
+    }
+    await _tap(tester, 'START ROUND');
     expect(find.byType(RoundDashboard), findsOneWidget);
+    expect(find.byType(CardUnderlay), findsNothing);
+  });
+
+  testWidgets(
+      'last card hides immediately and Start round animates before enabling reveal',
+      (tester) async {
+    await _open(tester);
+    await _tap(tester, 'START GAME');
+    await _swipeThroughCards(tester, 3);
+    await tester.pump();
+    final card = find.byKey(const ValueKey('private-card'));
+    final dashboard = find.byType(RoundDashboard);
+    expect(dashboard, findsNothing);
+    expect(find.byType(CardUnderlay), findsNothing);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('START ROUND'));
+    await tester.pump();
+    final entrance = tester.widget<RoundDashboard>(dashboard).entrance;
+    expect(entrance.value, 0);
+    expect(find.byType(CardUnderlay), findsNothing);
+    expect(card, findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(entrance.value, inExclusiveRange(0, 1));
+    expect(find.byType(CardUnderlay), findsNothing);
+    final hold = await tester
+        .startGesture(tester.getCenter(find.text('Who was it? Hold')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 950));
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(entrance.value, 1);
+    expect(card, findsNothing);
+    expect(dashboard, findsOneWidget);
+    expect(find.byType(RoundResult), findsNothing);
   });
 
   testWidgets(
@@ -539,8 +688,8 @@ void main() {
         hints: false,
         answer: wordBank.first,
         random: Random(1));
-    await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: RoundDashboard(round: round))));
+    await tester.pumpWidget(MaterialApp(
+        home: RoundDashboard(round: round, onExit: () {}, onReveal: () {})));
     for (var i = 0; i < round.names.length; i++) {
       final name = round.names[(round.firstSpeaker + i) % round.names.length];
       expect(find.text(i < 7 ? name : '${i + 1}  $name'), findsOneWidget);
@@ -599,6 +748,15 @@ Future<void> _tap(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
+// Leave the final release unpumped so the caller can inspect the first frame.
+Future<void> _swipeThroughCards(WidgetTester tester, int count) async {
+  final card = find.byKey(const ValueKey('private-card'));
+  for (var i = 0; i < count; i++) {
+    await tester.drag(card, const Offset(0, -190));
+    if (i < count - 1) await _tap(tester, 'NEXT PLAYER');
+  }
+}
+
 Future<void> _deal(WidgetTester tester, ImpostorRound round,
     {bool interrupt = false}) async {
   final card = find.byKey(const ValueKey('private-card'));
@@ -610,17 +768,20 @@ Future<void> _deal(WidgetTester tester, ImpostorRound round,
     final finger = await tester.startGesture(tester.getCenter(card));
     final cover = find.byKey(const ValueKey('sliding-cover'));
     final start = tester.getBottomLeft(cover);
+    final width = tester.getSize(card).width;
     await finger.moveBy(const Offset(0, -80));
     await tester.pump();
     final impostor = round.impostors.contains(i);
     final answer = find.text(impostor ? 'Impostor' : round.answer.word);
     final position = tester.getRect(answer);
+    expect(tester.getSize(cover).width, width);
     expect(tester.getBottomLeft(cover).dy, closeTo(start.dy - 80, .01));
     await finger.moveBy(const Offset(0, -130));
     await tester.pump();
     // Only the top layer moves. At full travel the answer and any hint
     // are completely below the moving edge, inside the original bounds.
     final edge = tester.getBottomLeft(cover).dy;
+    expect(tester.getSize(cover).width, width);
     expect(edge, closeTo(start.dy - 152, .01));
     expect(tester.getRect(answer), position);
     expect(position.top, greaterThan(edge));
@@ -647,6 +808,8 @@ Future<void> _deal(WidgetTester tester, ImpostorRound round,
     expect(find.text(round.answer.word), findsNothing);
     expect(find.text(round.answer.hint), findsNothing);
     expect(find.text('Impostor'), findsNothing);
-    if (i < round.names.length - 1) await _tap(tester, 'NEXT PLAYER');
+    expect(find.byType(RoundDashboard), findsNothing);
+    await _tap(
+        tester, i == round.names.length - 1 ? 'START ROUND' : 'NEXT PLAYER');
   }
 }

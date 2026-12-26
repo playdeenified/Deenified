@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../impostor/impostor_banner.dart';
+import '../../impostor/round_glass.dart';
 import '../../impostor/swipe_reveal.dart';
 import '../providers/onboarding_provider.dart';
 
@@ -141,31 +142,26 @@ class _SampleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 156,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF342E22), AppColors.heroBlack],
-        ),
-        border: Border.all(color: AppColors.softGold, width: 1.5),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-      ),
-      child: Column(children: [
-        Expanded(
-            child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text('Player $player',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: Colors.white, fontWeight: FontWeight.w700)))),
-        const Icon(Icons.keyboard_double_arrow_up_rounded,
-            color: AppColors.softGold, size: 24),
-        const Center(
-            child: SizedBox.square(
-                dimension: 64, child: ImpostorArt(maskOnly: true))),
-      ]),
-    );
+    return RoundGlass(
+        radius: 16,
+        tint: const Color(0xEE17130C),
+        child: Container(
+          height: 156,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          child: Column(children: [
+            Expanded(
+                child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Player $player',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700)))),
+            const Icon(Icons.keyboard_double_arrow_up_rounded,
+                color: AppColors.softGold, size: 24),
+            const Center(
+                child: SizedBox.square(
+                    dimension: 64, child: ImpostorArt(maskOnly: true))),
+          ]),
+        ));
   }
 }

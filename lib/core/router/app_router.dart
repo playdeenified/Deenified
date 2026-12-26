@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../providers/reading_progress.dart';
 import '../../features/onboarding/screens/splash_screen.dart';
 import '../../features/onboarding/screens/onboarding_flow_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
@@ -136,12 +137,19 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.surahReader,
       pageBuilder: (context, state) {
-        final id = state.pathParameters['id']!;
-        final name = (state.extra as String?) ?? 'Surah';
+        final id = int.parse(state.pathParameters['id']!);
+        final extra = state.extra;
+        final launch =
+            extra is ReaderLaunch && extra.place.surahId == id ? extra : null;
+        final name =
+            launch?.place.name ?? (extra is String ? extra : 'Surah $id');
         return _fadePage(
-          state,
-          SurahReaderScreen(surahId: int.parse(id), surahName: name),
-        );
+            state,
+            SurahReaderScreen(
+              surahId: id,
+              surahName: name,
+              launch: launch,
+            ));
       },
     ),
 
@@ -153,8 +161,7 @@ final appRouter = GoRouter(
 
     GoRoute(
       path: AppRoutes.impostor,
-      pageBuilder: (context, state) =>
-          _fadePage(state, const ImpostorScreen()),
+      pageBuilder: (context, state) => _fadePage(state, const ImpostorScreen()),
     ),
 
     GoRoute(

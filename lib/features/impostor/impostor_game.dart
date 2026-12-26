@@ -61,6 +61,7 @@ class ImpostorRound {
     required int impostorCount,
     required ImpostorWord answer,
     required bool hints,
+    int? previousSpeaker,
     Random? random,
   }) {
     RangeError.checkValueInInterval(
@@ -69,11 +70,21 @@ class ImpostorRound {
         impostorCount, 1, maxImpostors(names.length), 'impostors');
     final rng = random ?? Random();
     final seats = List.generate(names.length, (i) => i)..shuffle(rng);
+    // Sample independently of the secret roles. On replay, draw uniformly
+    // from the other seats so the same person never opens twice in a row.
+    final int firstSpeaker;
+    if (previousSpeaker == null) {
+      firstSpeaker = rng.nextInt(names.length);
+    } else {
+      RangeError.checkValidIndex(previousSpeaker, names, 'previousSpeaker');
+      firstSpeaker =
+          (previousSpeaker + 1 + rng.nextInt(names.length - 1)) % names.length;
+    }
     return ImpostorRound._(
       List.unmodifiable(names),
       answer,
       Set.unmodifiable(seats.take(impostorCount)),
-      rng.nextInt(names.length),
+      firstSpeaker,
       hints,
     );
   }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/router/app_router.dart';
+import 'round_glass.dart';
 
 /// Both entry points open setup, preserving the user's original tab on Back.
 class ImpostorBanner extends StatelessWidget {
@@ -15,89 +16,90 @@ class ImpostorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
-    return Material(
-      color: AppColors.heroBlack,
-      borderRadius: BorderRadius.circular(compact ? 16 : 24),
-      clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.8, 0.1),
-            radius: 1.2,
-            colors: [
-              Color(0xFF40341C),
-              AppColors.heroBlackSoft,
-              AppColors.heroBlack
-            ],
-          ),
-        ),
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            context.push(AppRoutes.impostor);
-          },
-          child: Padding(
-            padding: compact
-                ? const EdgeInsets.fromLTRB(16, 10, 12, 10)
-                : const EdgeInsets.fromLTRB(20, 19, 14, 19),
-            child: Row(children: [
-              if (compact) ...[
-                const ExcludeSemantics(
-                    child: Text('🥸', style: TextStyle(fontSize: 24))),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Text('IMPOSTOR GAME',
-                        style: theme.labelLarge?.copyWith(
-                            color: Colors.white,
-                            letterSpacing: 1.5,
-                            fontWeight: FontWeight.w800))),
-                const CircleAvatar(
-                    radius: 15,
-                    backgroundColor: AppColors.metallicGold,
-                    child: Icon(Icons.arrow_forward_rounded,
-                        size: 19, color: AppColors.heroBlack)),
-              ] else ...[
-                Expanded(
-                    child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('PARTY GAME',
-                        style: theme.labelSmall?.copyWith(
-                            color: AppColors.softGold,
-                            letterSpacing: 2,
-                            fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    Text('Impostor',
-                        style: theme.headlineLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            height: 1.1)),
-                    const SizedBox(height: 5),
-                    Text('Pass the phone • 3–100',
-                        style:
-                            theme.bodySmall?.copyWith(color: Colors.white70)),
-                    const SizedBox(height: 14),
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('Play now',
-                          style: theme.titleSmall?.copyWith(
-                              color: AppColors.softGold,
-                              fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 5),
-                      const Icon(Icons.arrow_forward_rounded,
-                          size: 18, color: AppColors.softGold),
-                    ]),
+    return RoundGlass(
+        radius: compact ? 16 : 24,
+        tint: const Color(0xF20E0E10),
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.8, 0.1),
+                radius: 1.2,
+                colors: [
+                  Color(0xB76B4F15),
+                  Color(0x86181613),
+                  Color(0x00000000)
+                ],
+              ),
+            ),
+            child: InkWell(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                context.push(AppRoutes.impostor);
+              },
+              child: Padding(
+                padding: compact
+                    ? const EdgeInsets.fromLTRB(16, 10, 12, 10)
+                    : const EdgeInsets.fromLTRB(20, 19, 14, 19),
+                child: Row(children: [
+                  if (compact) ...[
+                    const ExcludeSemantics(
+                        child: Text('🥸', style: TextStyle(fontSize: 24))),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text('IMPOSTOR GAME',
+                            style: theme.labelLarge?.copyWith(
+                                color: Colors.white,
+                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w800))),
+                    const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: AppColors.metallicGold,
+                        child: Icon(Icons.arrow_forward_rounded,
+                            size: 19, color: AppColors.heroBlack)),
+                  ] else ...[
+                    Expanded(
+                        child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('PARTY GAME',
+                            style: theme.labelSmall?.copyWith(
+                                color: AppColors.softGold,
+                                letterSpacing: 2,
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 4),
+                        Text('Impostor',
+                            style: theme.headlineLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                height: 1.1)),
+                        const SizedBox(height: 5),
+                        Text('Pass the phone • 3–100',
+                            style: theme.bodySmall
+                                ?.copyWith(color: Colors.white70)),
+                        const SizedBox(height: 14),
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text('Play now',
+                              style: theme.titleSmall?.copyWith(
+                                  color: AppColors.softGold,
+                                  fontWeight: FontWeight.w700)),
+                          const SizedBox(width: 5),
+                          const Icon(Icons.arrow_forward_rounded,
+                              size: 18, color: AppColors.softGold),
+                        ]),
+                      ],
+                    )),
+                    SizedBox.square(
+                        dimension: (MediaQuery.sizeOf(context).width * .31)
+                            .clamp(74.0, 132.0),
+                        child: const ImpostorArt()),
                   ],
-                )),
-                SizedBox.square(
-                    dimension: (MediaQuery.sizeOf(context).width * .31)
-                        .clamp(74.0, 132.0),
-                    child: const ImpostorArt()),
-              ],
-            ]),
+                ]),
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 }
 

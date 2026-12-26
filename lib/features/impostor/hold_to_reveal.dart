@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'round_glass.dart';
+
 class HoldToReveal extends StatefulWidget {
   const HoldToReveal({super.key, required this.onReveal});
 
@@ -81,36 +83,33 @@ class _HoldToRevealState extends State<HoldToReveal>
         onPointerUp: (event) {
           if (_pointer == event.pointer) _cancel();
         },
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: const Color(0xFF301318),
-            border: Border.all(color: const Color(0xFF903541), width: 1.5),
-            borderRadius: BorderRadius.circular(22),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(alignment: Alignment.center, children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _progress,
-                builder: (_, child) => FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: _progress.value,
-                  child: child,
+        child: RoundGlass(
+          radius: 22,
+          tint: const Color(0x804F0A1B),
+          child: SizedBox(
+              width: double.infinity,
+              child: Stack(alignment: Alignment.center, children: [
+                Positioned.fill(
+                  child: AnimatedBuilder(
+                    animation: _progress,
+                    builder: (_, child) => FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: _progress.value,
+                      child: child,
+                    ),
+                    child: const ColoredBox(color: Color(0xFF932B3B)),
+                  ),
                 ),
-                child: const ColoredBox(color: Color(0xFF932B3B)),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 17, horizontal: 14),
-              child: Text('Who was it? Hold',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      color: Color(0xFFFFCFD3),
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800)),
-            ),
-          ]),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 17, horizontal: 14),
+                  child: Text('Who was it? Hold',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Color(0xFFFFCFD3),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800)),
+                ),
+              ])),
         ),
       ),
     );

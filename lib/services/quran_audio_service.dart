@@ -97,6 +97,7 @@ class QuranAudioService {
             Uri.parse(v.audioUrl),
             tag: MediaItem(
               id: '${reciterId}_${v.verseKey}',
+              extras: {'surah': surahId, 'ayah': v.verseNumber},
               album: _currentSurahName,
               title: 'Verse ${v.verseNumber}',
               artist: _currentReciterName,
@@ -129,9 +130,26 @@ class QuranAudioService {
   /// playback starts the moment they tap, instead of after a 1–3 s round-trip
   /// to api.quran.com. No-op if already loaded for this surah+reciter, and
   /// silently swallows errors (real errors surface on the actual play call).
-  Future<void> warmUp(int surahId) async {
+  Future<void> warmUp(int surahId, {int? fromAyah}) async {
     try {
+      // Never replace a playing queue just because another reader was opened.
+      if (player.playing) {
+        if (player.processingState != ProcessingState.completed) return;
+        // just_audio can still report playing after the last item finishes.
+        // Loading the bookmarked queue must not start recitation on its own.
+        await player.pause();
+      }
       await _ensureQueueLoaded(surahId);
+      if (fromAyah != null &&
+          _queueLoaded &&
+          _currentSurahId == surahId &&
+          !player.playing) {
+        final index =
+            _verses.indexWhere((verse) => verse.verseNumber == fromAyah);
+        if (index >= 0) {
+          await player.seek(Duration.zero, index: index);
+        }
+      }
     } catch (_) {
       // Best-effort prefetch — don't disturb the UI if it fails.
     }
@@ -187,6 +205,7 @@ class QuranAudioService {
       Uri.parse(v.audioUrl),
       tag: MediaItem(
         id: '${reciterId}_${v.verseKey}_loop',
+        extras: {'surah': surahId, 'ayah': v.verseNumber},
         album: _currentSurahName,
         title: times < 0
             ? 'Verse ${v.verseNumber} · Loop'
@@ -221,11 +240,31 @@ class QuranAudioService {
     await player.play();
   }
 
-  /// Resolve a current playback `index` back to a verse number for UI.
-  int? verseNumberForIndex(int index) {
-    if (index < 0 || index >= _verses.length) return null;
-    return _verses[index].verseNumber;
+  // A repeated ayah is a one-item queue, so index zero may be any ayah.
+  int? currentAyah(int surahId) {
+    final item = player.sequenceState.currentSource?.tag;
+    if (item is! MediaItem || item.extras?['surah'] != surahId) return null;
+    return item.extras?['ayah'] as int?;
   }
+
+  int? playingAyah(int surahId) {
+    if (!player.playing ||
+        player.processingState == ProcessingState.idle ||
+        player.processingState == ProcessingState.completed) {
+      return null;
+    }
+    return currentAyah(surahId);
+  }
+
+  Stream<int?> playingAyahs(int surahId) => Stream<int?>.multi((events) {
+        void emit(Object? _) => events.add(playingAyah(surahId));
+        final queue = player.sequenceStateStream.listen(emit);
+        final playback = player.playerStateStream.listen(emit);
+        events.onCancel = () async {
+          await queue.cancel();
+          await playback.cancel();
+        };
+      }).distinct();
 
   Future<void> pause() => player.pause();
   Future<void> resume() => player.play();

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import 'impostor_game.dart';
+import 'round_glass.dart';
 import 'round_screen.dart';
 import 'widgets.dart';
 
@@ -25,7 +26,6 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
   final _scroll = ScrollController();
   final _names = List.generate(minPlayers, (_) => TextEditingController());
   int _impostors = 1;
-  bool _showLimit = false;
   bool _hints = false;
   bool _starting = false;
 
@@ -57,10 +57,7 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
     if (_names.length >= maxPlayers) return;
     FocusScope.of(context).unfocus();
     HapticFeedback.selectionClick();
-    setState(() {
-      _names.add(TextEditingController());
-      _showLimit = false;
-    });
+    setState(() => _names.add(TextEditingController()));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scroll.hasClients) {
         _scroll.animateTo(_scroll.position.maxScrollExtent,
@@ -76,17 +73,14 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
     setState(() {
       _names.removeAt(index).dispose();
       _impostors = math.min(_impostors, maxImpostors(_names.length));
-      _showLimit = false;
     });
   }
 
   void _adjustImpostors(int delta) {
+    final count = _impostors + delta;
+    if (count < 1 || count > maxImpostors(_names.length)) return;
     HapticFeedback.selectionClick();
-    setState(() {
-      final count = _impostors + delta;
-      _showLimit = count > maxImpostors(_names.length);
-      if (!_showLimit && count >= 1) _impostors = count;
-    });
+    setState(() => _impostors = count);
   }
 
   Future<void> _start() async {
@@ -130,7 +124,7 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
         leading: Padding(
             padding: const EdgeInsets.only(left: 16),
             child: Center(
-                child: IconButton.filled(
+                child: GameIconButton(
               tooltip: 'Back',
               onPressed: () {
                 if (context.canPop()) {
@@ -140,8 +134,8 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
                   context.go(AppRoutes.practice);
                 }
               },
-              style: _navButtonStyle,
-              icon: const Icon(Icons.chevron_left_rounded, size: 28),
+              color: GameColors.yellow,
+              icon: Icons.arrow_back_ios_new_rounded,
             ))),
         title: Row(children: [
           const CircleAvatar(radius: 5, backgroundColor: GameColors.yellow),
@@ -152,11 +146,11 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
                       ?.copyWith(fontWeight: FontWeight.w800))),
         ]),
         actions: [
-          IconButton.filled(
+          GameIconButton(
             tooltip: 'How to play',
-            style: _navButtonStyle,
+            color: GameColors.yellow,
             onPressed: () => showRules(context),
-            icon: const Icon(Icons.help_outline_rounded),
+            icon: Icons.help_outline_rounded,
           ),
           const SizedBox(width: 20),
         ],
@@ -234,16 +228,11 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
     );
   }
 
-  static final _navButtonStyle = IconButton.styleFrom(
-    backgroundColor: GameColors.tint,
-    foregroundColor: GameColors.yellow,
-    fixedSize: const Size.square(44),
-  );
-
   Widget _settings(BuildContext context, bool validNames) {
     final type = Theme.of(context).textTheme;
     final label = type.titleMedium?.copyWith(fontWeight: FontWeight.w700);
-    final limit = _impostors == maxImpostors(maxPlayers);
+    final limit = maxImpostors(_names.length);
+    final canAdd = _impostors < limit;
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 12),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -253,58 +242,57 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
               child: Text('Give each player a different name.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: GameColors.error))),
-        Material(
-          color: GameColors.panel,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
-              side: const BorderSide(color: GameColors.edge)),
-          clipBehavior: Clip.antiAlias,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-              child: Row(children: [
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text('Impostors', style: label),
-                      const SizedBox(height: 3),
-                      Text(
-                          limit
-                              ? 'Maximum reached'
-                              : _showLimit
-                                  ? 'Add players first (need ${2 * _impostors + 3})'
-                                  : 'Press + to add more',
-                          style: type.bodySmall?.copyWith(
-                              color: _showLimit
-                                  ? GameColors.yellow
-                                  : GameColors.muted)),
-                    ])),
-                const SizedBox(width: 4),
-                _stepButton(-1, enabled: _impostors > 1),
-                SizedBox(
-                    width: 38,
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('$_impostors',
-                            textAlign: TextAlign.center,
-                            style: type.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w800)))),
-                _stepButton(1, enabled: !limit),
+        RoundGlass(
+            radius: 22,
+            blur: 18,
+            tint: const Color(0x8714110D),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+                  child: Row(children: [
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text('Impostors', style: label),
+                          const SizedBox(height: 3),
+                          Text(
+                              canAdd
+                                  ? 'Press + to add more'
+                                  : 'Max $limit for ${_names.length} players',
+                              style: type.bodySmall
+                                  ?.copyWith(color: GameColors.muted)),
+                        ])),
+                    const SizedBox(width: 4),
+                    _stepButton(-1, enabled: _impostors > 1),
+                    SizedBox(
+                        width: 38,
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('$_impostors',
+                                textAlign: TextAlign.center,
+                                style: type.headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800)))),
+                    _stepButton(1, enabled: canAdd),
+                  ]),
+                ),
+                const Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: Colors.white24),
+                SwitchListTile.adaptive(
+                  contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                  title: Text('Impostor Hints', style: label),
+                  value: _hints,
+                  activeTrackColor: GameColors.yellow,
+                  activeThumbColor: GameColors.black,
+                  onChanged: (v) => setState(() => _hints = v),
+                ),
               ]),
-            ),
-            const Divider(
-                height: 1, indent: 16, endIndent: 16, color: GameColors.edge),
-            SwitchListTile.adaptive(
-              contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
-              title: Text('Impostor Hints', style: label),
-              value: _hints,
-              activeTrackColor: GameColors.yellow,
-              activeThumbColor: GameColors.black,
-              onChanged: (v) => setState(() => _hints = v),
-            ),
-          ]),
-        ),
+            )),
         const SizedBox(height: 14),
         GameButton('Start game',
             onPressed: validNames && !_starting ? _start : null),
@@ -354,43 +342,46 @@ class _NameTile extends StatelessWidget {
         .textTheme
         .titleMedium
         ?.copyWith(fontWeight: FontWeight.w600);
-    return TextField(
-      controller: controller,
-      textCapitalization: TextCapitalization.words,
-      textInputAction: TextInputAction.done,
-      autocorrect: false,
-      enableSuggestions: false,
-      inputFormatters: [LengthLimitingTextInputFormatter(24)],
-      style: style,
-      cursorColor: GameColors.yellow,
-      textAlignVertical: TextAlignVertical.center,
-      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-      onChanged: (_) => onChanged(),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: GameColors.panel,
-        enabledBorder: border(Colors.transparent),
-        focusedBorder: border(GameColors.yellow),
-        isDense: true,
-        contentPadding: const EdgeInsets.only(left: 13),
-        constraints: const BoxConstraints.expand(),
-        hintText: 'Player ${index + 1}',
-        hintStyle: style?.copyWith(color: GameColors.muted),
-        suffixIconConstraints:
-            const BoxConstraints.tightFor(width: 44, height: 56),
-        suffixIcon: onRemove == null
-            ? ExcludeSemantics(
-                child: Center(
-                    child: Text(_hats[index],
-                        textScaler: TextScaler.noScaling,
-                        style: const TextStyle(fontSize: 23))))
-            : IconButton(
-                tooltip: 'Remove player ${index + 1}',
-                onPressed: onRemove,
-                icon: const Icon(Icons.close_rounded,
-                    color: GameColors.muted, size: 20)),
-      ),
-    );
+    return RoundGlass(
+        radius: 18,
+        rimOpacity: .3,
+        gradientOpacity: .3,
+        tint: const Color(0x8C1A1610),
+        child: TextField(
+          controller: controller,
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          autocorrect: false,
+          enableSuggestions: false,
+          inputFormatters: [LengthLimitingTextInputFormatter(24)],
+          style: style,
+          cursorColor: GameColors.yellow,
+          textAlignVertical: TextAlignVertical.center,
+          onTapOutside: (_) => FocusScope.of(context).unfocus(),
+          onChanged: (_) => onChanged(),
+          decoration: InputDecoration(
+            enabledBorder: border(Colors.transparent),
+            focusedBorder: border(GameColors.yellow.withValues(alpha: .55)),
+            isDense: true,
+            contentPadding: const EdgeInsets.only(left: 13),
+            constraints: const BoxConstraints.expand(),
+            hintText: 'Player ${index + 1}',
+            hintStyle: style?.copyWith(color: const Color(0xFFE5DFD5)),
+            suffixIconConstraints:
+                const BoxConstraints.tightFor(width: 44, height: 56),
+            suffixIcon: onRemove == null
+                ? ExcludeSemantics(
+                    child: Center(
+                        child: Text(_hats[index],
+                            textScaler: TextScaler.noScaling,
+                            style: const TextStyle(fontSize: 23))))
+                : IconButton(
+                    tooltip: 'Remove player ${index + 1}',
+                    onPressed: onRemove,
+                    icon: const Icon(Icons.close_rounded,
+                        color: GameColors.muted, size: 20)),
+          ),
+        ));
   }
 }
 
@@ -404,7 +395,8 @@ class _AddPlayer extends StatelessWidget {
         child: CustomPaint(
           foregroundPainter: const _DashedBorder(),
           child: Material(
-            color: Colors.transparent,
+            color: const Color(0x401C1307),
+            borderRadius: BorderRadius.circular(18),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: onTap,
@@ -423,7 +415,7 @@ class _AddPlayer extends StatelessWidget {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                        color: GameColors.tint,
+                        color: const Color(0x38FFD531),
                         borderRadius: BorderRadius.circular(13)),
                     child:
                         const Icon(Icons.add_rounded, color: GameColors.yellow),
@@ -444,7 +436,7 @@ class _DashedBorder extends CustomPainter {
       ..addRRect(RRect.fromRectAndRadius(
           (Offset.zero & size).deflate(1), const Radius.circular(18)));
     final paint = Paint()
-      ..color = const Color(0xFF73612E)
+      ..color = const Color(0xA1FFD970)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6;
     final metric = outline.computeMetrics().first;

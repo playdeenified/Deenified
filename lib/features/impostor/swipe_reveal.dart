@@ -4,14 +4,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The back of the card stays in place. Only the opaque cover moves.
+/// The answer stays in place. Only the glass cover moves.
 class SwipeReveal extends StatefulWidget {
   const SwipeReveal({
     super.key,
     required this.cover,
     required this.underlay,
     required this.onChanged,
-    this.onComplete,
     this.showSwipeCue = false,
     this.compact = false,
   });
@@ -20,8 +19,6 @@ class SwipeReveal extends StatefulWidget {
   final Widget? underlay;
   final void Function(bool open, bool viewed) onChanged;
 
-  /// Auto-advance only on a deliberate release, never on cancellation or hide.
-  final VoidCallback? onComplete;
   final bool showSwipeCue;
   final bool compact;
 
@@ -42,6 +39,7 @@ class _SwipeRevealState extends State<SwipeReveal>
   bool _viewed = false;
 
   double get _travel => widget.compact ? 88 : 152;
+  double get _radius => widget.compact ? 16 : 32;
 
   @override
   void initState() {
@@ -91,10 +89,10 @@ class _SwipeRevealState extends State<SwipeReveal>
     super.dispose();
   }
 
-  void _setVisible(bool visible, {bool forget = false}) {
+  void _setVisible(bool visible) {
     // A shallow peek can uncover the edge before the answer is legible.
-    final viewed = !forget &&
-        (_viewed || (visible && _lift.value >= (widget.compact ? .75 : .95)));
+    final viewed =
+        _viewed || (visible && _lift.value >= (widget.compact ? .75 : .95));
     if (visible == _visible && viewed == _viewed) return;
     if (viewed && !_viewed) HapticFeedback.selectionClick();
     setState(() {
@@ -104,21 +102,15 @@ class _SwipeRevealState extends State<SwipeReveal>
     widget.onChanged(visible, viewed);
   }
 
-  void _release() {
-    final completed = _viewed;
-    _reset();
-    if (completed) widget.onComplete?.call();
-  }
-
   void _reset() {
     _stopCue();
     _origin = null;
     _accessibilityTimer?.cancel();
     // Remove the secret immediately, even while the cover slides back down.
-    _setVisible(false, forget: widget.onComplete != null);
+    _setVisible(false);
     if (_lift.value > 0 && !_lift.isAnimating) {
       _lift.animateTo(0,
-          duration: const Duration(milliseconds: 150),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic);
     }
   }
@@ -137,14 +129,14 @@ class _SwipeRevealState extends State<SwipeReveal>
   }
 
   void _accessibleReveal() {
-    if (_visible) return _release();
+    if (_visible) return _reset();
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
     _stopCue();
     _lift.value = 1;
     _setVisible(true);
-    _accessibilityTimer = Timer(const Duration(seconds: 5), _release);
+    _accessibilityTimer = Timer(const Duration(seconds: 5), _reset);
   }
 
   @override
@@ -157,21 +149,22 @@ class _SwipeRevealState extends State<SwipeReveal>
       onTap: _accessibleReveal,
       child: Listener(
         onPointerCancel: (_) => _reset(),
-        onPointerUp: (_) => _release(),
+        onPointerUp: (_) => _reset(),
         child: GestureDetector(
           excludeFromSemantics: true,
           behavior: HitTestBehavior.opaque,
           dragStartBehavior: DragStartBehavior.down,
           onVerticalDragDown: _startDrag,
           onVerticalDragUpdate: _drag,
-          onVerticalDragEnd: (_) => _release(),
+          onVerticalDragEnd: (_) => _reset(),
           onVerticalDragCancel: _reset,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(widget.compact ? 16 : 32),
+            borderRadius: BorderRadius.circular(_radius),
             child: Stack(
+              fit: StackFit.passthrough,
               children: [
                 const Positioned.fill(
-                    child: ColoredBox(color: Color(0xFF302B20))),
+                    child: ColoredBox(color: Color(0x3D241D0F))),
                 if (widget.showSwipeCue)
                   Positioned(
                     left: 0,
@@ -183,7 +176,10 @@ class _SwipeRevealState extends State<SwipeReveal>
                       builder: (_, child) => _cueActive && _lift.value > 0
                           ? child!
                           : const SizedBox.shrink(),
-                      child: const ColoredBox(color: Color(0xFFFFD531)),
+                      child: ClipPath(
+                        clipper: _UncoveredArea(_lift, _travel, _radius),
+                        child: const ColoredBox(color: Color(0xFFFFD531)),
+                      ),
                     ),
                   ),
                 if (_visible && widget.underlay != null)
@@ -192,7 +188,10 @@ class _SwipeRevealState extends State<SwipeReveal>
                     right: 0,
                     bottom: 0,
                     height: _travel + 32,
-                    child: widget.underlay!,
+                    child: ClipPath(
+                      clipper: _UncoveredArea(_lift, _travel, _radius),
+                      child: widget.underlay!,
+                    ),
                   ),
                 AnimatedBuilder(
                   animation: _lift,
@@ -203,8 +202,7 @@ class _SwipeRevealState extends State<SwipeReveal>
                   child: DecoratedBox(
                     key: const ValueKey('sliding-cover'),
                     decoration: BoxDecoration(
-                      borderRadius:
-                          BorderRadius.circular(widget.compact ? 16 : 32),
+                      borderRadius: BorderRadius.circular(_radius),
                       boxShadow: const [
                         BoxShadow(
                             color: Colors.black38,
@@ -222,6 +220,34 @@ class _SwipeRevealState extends State<SwipeReveal>
       ),
     );
   }
+}
+
+// Only paint the exposed strip. Neither the answer nor its role color
+// should bleed through the translucent cover during a partial swipe.
+class _UncoveredArea extends CustomClipper<Path> {
+  _UncoveredArea(this.lift, this.travel, this.radius) : super(reclip: lift);
+  final Animation<double> lift;
+  final double travel;
+  final double radius;
+
+  @override
+  Path getClip(Size size) {
+    final y = size.height - travel * lift.value;
+    final corner = Radius.circular(radius);
+    return Path()
+      ..moveTo(0, y - radius)
+      ..arcToPoint(Offset(radius, y), radius: corner, clockwise: false)
+      ..lineTo(size.width - radius, y)
+      ..arcToPoint(Offset(size.width, y - radius),
+          radius: corner, clockwise: false)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_UncoveredArea old) =>
+      old.lift != lift || old.travel != travel || old.radius != radius;
 }
 
 /// The word and the impostor badge share the same fixed position in the
@@ -246,8 +272,8 @@ class CardUnderlay extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: impostor
-              ? const [Color(0xFFB51E35), Color(0xFF80162B)]
-              : const [Color(0xFFFFE889), Color(0xFFFFCA29)],
+              ? const [Color(0xEAC02846), Color(0xDB6A0E27), Color(0xED922239)]
+              : const [Color(0xF7FFF0A5), Color(0xEEFFD431), Color(0xEDFFBC25)],
         ),
       ),
       child: Padding(

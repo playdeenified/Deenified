@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'hold_to_reveal.dart';
 import 'impostor_game.dart';
 import 'round_dashboard.dart';
-import 'round_result.dart';
 import 'private_card.dart';
+import 'round_glass.dart';
+import 'round_result.dart';
 import 'widgets.dart';
 
-enum _Phase { handoff, dashboard, result }
+enum _Phase { handoff, entering, dashboard, result }
 
 class RoundScreen extends StatefulWidget {
   const RoundScreen(
@@ -24,7 +24,12 @@ class RoundScreen extends StatefulWidget {
   State<RoundScreen> createState() => _RoundScreenState();
 }
 
-class _RoundScreenState extends State<RoundScreen> {
+class _RoundScreenState extends State<RoundScreen>
+    with SingleTickerProviderStateMixin {
+  late final _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1650),
+  );
   late ImpostorRound _round = widget.round;
   _Phase _phase = _Phase.handoff;
   int _number = 1;
@@ -34,21 +39,69 @@ class _RoundScreenState extends State<RoundScreen> {
 
   bool get _last => _player == _round.names.length - 1;
 
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startRound() async {
+    if (_phase != _Phase.handoff || !_last || !_ready) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entrance.value = 1;
+    } else {
+      setState(() => _phase = _Phase.entering);
+      await _entrance.forward(from: 0);
+    }
+    if (!mounted) return;
+    setState(() => _phase = _Phase.dashboard);
+    if (ModalRoute.isCurrentOf(context) == true &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      HapticFeedback.lightImpact();
+    }
+  }
+
   Future<void> _exit() async {
     if (_phase != _Phase.result) {
       final leave = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('End this round?'),
-          content: const Text('You’ll keep your player names and settings.'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep playing')),
-            FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('End round')),
-          ],
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: RoundGlass(
+            radius: 28,
+            blur: 24,
+            tint: const Color(0xDE141414),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('End this round?',
+                      style: Theme.of(context).textTheme.headlineSmall),
+                  const SizedBox(height: 12),
+                  const Text('You’ll keep your player names and settings.'),
+                  const SizedBox(height: 20),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      spacing: 6,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('Keep playing')),
+                        FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('End round')),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
       if (leave != true || !mounted) return;
@@ -57,7 +110,7 @@ class _RoundScreenState extends State<RoundScreen> {
   }
 
   void _nextPlayer() {
-    if (!_ready || _last) return;
+    if (_phase != _Phase.handoff || !_ready || _last) return;
     HapticFeedback.selectionClick();
     setState(() {
       _ready = false;
@@ -71,9 +124,11 @@ class _RoundScreenState extends State<RoundScreen> {
     final answer = await widget.deck.draw();
     if (!mounted) return;
     setState(() {
+      _entrance.reset();
       _round = ImpostorRound.deal(
           names: _round.names,
           impostorCount: _round.impostors.length,
+          previousSpeaker: _round.firstSpeaker,
           answer: answer,
           hints: _round.hints);
       _number++;
@@ -86,74 +141,87 @@ class _RoundScreenState extends State<RoundScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final entering = _phase == _Phase.entering;
     final finished = _phase == _Phase.result;
     return PopScope<void>(
       canPop: finished,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _exit();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: _phase == _Phase.handoff
-              ? CloseButton(onPressed: _exit)
-              : IconButton(
-                  tooltip: 'Back',
-                  onPressed: _exit,
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded)),
-          centerTitle: true,
-          title: _phase == _Phase.handoff ? Text('Round $_number') : null,
-          actions: [
-            if (_phase == _Phase.dashboard)
-              Padding(
-                padding: const EdgeInsets.only(right: 20),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      color: GameColors.tint,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: const Color(0xFF59491D))),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.groups_rounded,
-                          size: 20, color: GameColors.yellow),
-                      const SizedBox(width: 7),
-                      Text('${_round.names.length} players',
-                          style: const TextStyle(
-                              color: GameColors.yellow,
-                              fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
-                ),
+      child: !finished
+          ? IgnorePointer(
+              ignoring: entering,
+              child: ExcludeSemantics(
+                excluding: entering,
+                child: Stack(fit: StackFit.expand, children: [
+                  if (_phase == _Phase.handoff || entering)
+                    AnimatedBuilder(
+                      animation: _entrance,
+                      builder: (_, child) {
+                        final closing = const Interval(.13, .37,
+                                curve: Curves.easeInOutCubic)
+                            .transform(_entrance.value);
+                        return Opacity(
+                            opacity: 1 - closing,
+                            child: Transform.scale(
+                                scale: 1 - .15 * closing, child: child));
+                      },
+                      child: _cards(),
+                    ),
+                  if (_phase == _Phase.dashboard || entering)
+                    RoundDashboard(
+                      round: _round,
+                      entrance: _entrance,
+                      onExit: _exit,
+                      onReveal: () => setState(() => _phase = _Phase.result),
+                    ),
+                ]),
               ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: Column(children: [
-            Expanded(
-                child: switch (_phase) {
-              _Phase.handoff => _handoff(),
-              _Phase.dashboard => RoundDashboard(round: _round),
-              _Phase.result => RoundResult(round: _round),
-            }),
-            GameFooter(
-                child: switch (_phase) {
-              _Phase.handoff when _last => const SizedBox(height: 58),
-              _Phase.handoff => GameButton('Next player',
-                  icon: Icons.arrow_forward_rounded,
-                  onPressed: _ready ? _nextPlayer : null),
-              _Phase.dashboard => HoldToReveal(
-                  onReveal: () => setState(() => _phase = _Phase.result)),
-              _Phase.result => GameButton('Play again',
-                  icon: Icons.replay_rounded,
-                  onPressed: _dealing ? null : _replay),
-            }),
-          ]),
-        ),
-      ),
+            )
+          : Scaffold(
+              appBar: AppBar(
+                  leadingWidth: 76,
+                  leading: Center(
+                      child: GameIconButton(
+                          tooltip: 'Back',
+                          onPressed: _exit,
+                          icon: Icons.arrow_back_ios_new_rounded))),
+              body: SafeArea(
+                top: false,
+                child: Column(children: [
+                  Expanded(child: RoundResult(round: _round)),
+                  GameFooter(
+                      child: GameButton('Play again',
+                          icon: Icons.replay_rounded,
+                          onPressed: _dealing ? null : _replay)),
+                ]),
+              ),
+            ),
     );
   }
+
+  Widget _cards() => Scaffold(
+        appBar: AppBar(
+          leadingWidth: 76,
+          leading:
+              Center(child: RoundGlass(child: CloseButton(onPressed: _exit))),
+          centerTitle: true,
+          title: Text('Round $_number'),
+        ),
+        body: SafeArea(
+            top: false,
+            child: Column(children: [
+              Expanded(child: _handoff()),
+              GameFooter(
+                  child: GameButton(
+                _last ? 'Start round' : 'Next player',
+                icon: _last
+                    ? Icons.play_arrow_rounded
+                    : Icons.arrow_forward_rounded,
+                onPressed: _ready ? (_last ? _startRound : _nextPlayer) : null,
+              )),
+            ])),
+      );
 
   Widget _handoff() => LayoutBuilder(builder: (context, bounds) {
         return SingleChildScrollView(
@@ -176,9 +244,7 @@ class _RoundScreenState extends State<RoundScreen> {
                     showSwipeCue:
                         widget.showSwipeCue && _number == 1 && _player == 0,
                     onReady: (ready) => setState(() => _ready = ready),
-                    onComplete: _last
-                        ? () => setState(() => _phase = _Phase.dashboard)
-                        : null,
+                    closing: _phase == _Phase.entering,
                   ),
                   const SizedBox(height: 24),
                   LinearProgressIndicator(

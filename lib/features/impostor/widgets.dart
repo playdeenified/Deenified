@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'round_glass.dart';
+
 abstract final class GameColors {
   static const black = Color(0xFF0D0D0D);
   static const panel = Color(0xFF212120);
@@ -33,9 +35,11 @@ class GameTheme extends StatelessWidget {
             onSecondary: GameColors.black,
             error: GameColors.error),
         textTheme: type,
-        scaffoldBackgroundColor: GameColors.black,
+        scaffoldBackgroundColor: Colors.transparent,
         appBarTheme: const AppBarTheme(
-            backgroundColor: GameColors.black,
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
             surfaceTintColor: Colors.transparent,
             foregroundColor: Colors.white,
             systemOverlayStyle: SystemUiOverlayStyle.light),
@@ -43,9 +47,36 @@ class GameTheme extends StatelessWidget {
             selectionColor: Color(0x66FFD531),
             selectionHandleColor: GameColors.yellow),
       ),
-      child: child,
+      child: Stack(fit: StackFit.expand, children: [
+        const RepaintBoundary(child: CustomPaint(painter: RoundBackdrop())),
+        child,
+      ]),
     );
   }
+}
+
+class GameIconButton extends StatelessWidget {
+  const GameIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.color = Colors.white,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => RoundGlass(
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          icon: Icon(icon, size: 21, color: color),
+        ),
+      );
 }
 
 class Eyebrow extends StatelessWidget {
@@ -83,66 +114,112 @@ class GameButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final color = enabled ? GameColors.black : GameColors.muted;
-    return Semantics(
-        button: true,
-        enabled: enabled,
-        child: Material(
-          color: enabled ? const Color(0xFFC69910) : GameColors.edge,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Ink(
-              decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20)),
-                color: enabled ? null : GameColors.panel,
-                gradient: enabled
-                    ? const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFFFFE05B), GameColors.yellow])
-                    : null,
-              ),
-              child: InkWell(
-                customBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20)),
-                onTap: onPressed,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(icon, size: 22, color: color),
-                          const SizedBox(width: 8)
-                        ],
-                        Flexible(
-                            child: Text(label.toUpperCase(),
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: color,
-                                        letterSpacing: .6))),
-                      ]),
+    return RoundGlass(
+      radius: 20,
+      tint: enabled ? const Color(0xC0FFC818) : const Color(0x9916110A),
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: enabled
+              ? const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xEDFFF09F),
+                      Color(0xD9FFD531),
+                      Color(0xCCFFB915)
+                    ],
+                  ),
+                )
+              : null,
+          child: Semantics(
+            button: true,
+            enabled: enabled,
+            child: InkWell(
+              onTap: onPressed,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 22, color: color),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: color,
+                                letterSpacing: .6),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        ));
+        ),
+      ),
+    );
   }
+}
+
+void showGameSheet(BuildContext context, {required WidgetBuilder builder}) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: false,
+    elevation: 0,
+    backgroundColor: Colors.transparent,
+    builder: (context) => Padding(
+      padding: const EdgeInsets.all(8),
+      child: RoundGlass(
+        radius: 28,
+        blur: 24,
+        tint: const Color(0xDE141414),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white38,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                builder(context),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 void showRules(BuildContext context) {
   const steps = [
     (
       'Check your card',
-      'Swipe up on your card to see it privately. Lift your finger to hide it before passing the phone.'
+      'Swipe up to peek. Release to hide your card. Tap Next player to pass the phone. The last player taps Start round.'
     ),
     (
       'Keep your role secret',
@@ -157,46 +234,36 @@ void showRules(BuildContext context) {
       'Discuss and vote out loud. Hold “Who was it?” to reveal the impostors and the secret word.'
     ),
   ];
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: GameColors.panel,
-    builder: (context) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('How to play',
-                style: Theme.of(context).textTheme.headlineMedium),
-            for (final (i, step) in steps.indexed)
-              Padding(
-                  padding: const EdgeInsets.only(top: 20),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CircleAvatar(
-                          radius: 15,
-                          backgroundColor: GameColors.yellow,
-                          foregroundColor: GameColors.black,
-                          child: Text('${i + 1}')),
-                      const SizedBox(width: 14),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(step.$1,
-                                style: Theme.of(context).textTheme.titleMedium),
-                            const SizedBox(height: 3),
-                            Text(step.$2),
-                          ])),
-                    ],
-                  )),
-            const SizedBox(height: 24),
-            GameButton('Got it', onPressed: () => Navigator.pop(context)),
-          ]),
-        )),
+  showGameSheet(
+    context,
+    builder: (context) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('How to play', style: Theme.of(context).textTheme.headlineMedium),
+      for (final (i, step) in steps.indexed)
+        Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                    radius: 15,
+                    backgroundColor: GameColors.yellow,
+                    foregroundColor: GameColors.black,
+                    child: Text('${i + 1}')),
+                const SizedBox(width: 14),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(step.$1,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 3),
+                      Text(step.$2),
+                    ])),
+              ],
+            )),
+      const SizedBox(height: 24),
+      GameButton('Got it', onPressed: () => Navigator.pop(context)),
+    ]),
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import 'impostor_banner.dart';
 import 'impostor_game.dart';
+import 'round_glass.dart';
 import 'swipe_reveal.dart';
 
 class PrivateCard extends StatefulWidget {
@@ -10,12 +11,12 @@ class PrivateCard extends StatefulWidget {
       {super.key,
       required this.card,
       required this.onReady,
-      this.onComplete,
+      this.closing = false,
       this.showSwipeCue = false});
   final PlayerCard card;
   final bool showSwipeCue;
+  final bool closing;
   final ValueChanged<bool> onReady;
-  final VoidCallback? onComplete;
 
   @override
   State<PrivateCard> createState() => _PrivateCardState();
@@ -40,32 +41,26 @@ class _PrivateCardState extends State<PrivateCard> {
       key: const ValueKey('private-card'),
       onChanged: _onReveal,
       showSwipeCue: widget.showSwipeCue,
-      onComplete: widget.onComplete,
       underlay: _showing
           ? CardUnderlay(word: widget.card.word, hint: widget.card.hint)
           : null,
-      cover: Container(
-        height: 344,
-        width: double.infinity,
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          gradient: const RadialGradient(
-            radius: 1.15,
-            center: Alignment(.45, -.5),
-            colors: [Color(0xFF393122), AppColors.heroBlack],
-          ),
-        ),
+      cover: RoundGlass(
+        radius: 32,
+        blur: 24,
+        tint: const Color(0x8C130F08),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border:
-                Border.all(color: AppColors.softGold.withValues(alpha: .35)),
+          height: 344,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              radius: .88,
+              center: Alignment(.65, -.7),
+              colors: [Color(0x335A491B), Color(0x00000000)],
+            ),
           ),
           child: Column(children: [
             Expanded(
-              child: _showing
+              child: _showing || widget.closing
                   ? const SizedBox.shrink()
                   : Center(
                       child: FittedBox(
@@ -83,15 +78,15 @@ class _PrivateCardState extends State<PrivateCard> {
                 dimension: 138, child: ImpostorArt(maskOnly: true)),
             SizedBox(
               height: 38,
-              child: _showing && _seen
-                  ? Icon(Icons.check_rounded,
-                      color: AppColors.softGold,
-                      size: 32,
-                      semanticLabel: widget.onComplete == null
-                          ? 'Release to hide'
-                          : 'Release to start')
-                  : const Icon(Icons.keyboard_double_arrow_up_rounded,
-                      color: AppColors.softGold, size: 36),
+              child: widget.closing
+                  ? null
+                  : _showing && _seen
+                      ? Icon(Icons.check_rounded,
+                          color: AppColors.softGold,
+                          size: 32,
+                          semanticLabel: 'Release to hide')
+                      : const Icon(Icons.keyboard_double_arrow_up_rounded,
+                          color: AppColors.softGold, size: 36),
             ),
           ]),
         ),

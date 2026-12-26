@@ -2,16 +2,81 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'hold_to_reveal.dart';
 import 'impostor_banner.dart';
 import 'impostor_game.dart';
+import 'round_glass.dart';
 import 'widgets.dart';
 
 class RoundDashboard extends StatelessWidget {
-  const RoundDashboard({super.key, required this.round});
+  const RoundDashboard({
+    super.key,
+    required this.round,
+    required this.onExit,
+    required this.onReveal,
+    this.entrance = const AlwaysStoppedAnimation(1),
+  });
+
   final ImpostorRound round;
+  final VoidCallback onExit;
+  final VoidCallback onReveal;
+  final Animation<double> entrance;
+
+  Animation<double> _stage(double start, double end) => entrance.drive(
+      CurveTween(curve: Interval(start, end, curve: Curves.easeOutCubic)));
 
   @override
   Widget build(BuildContext context) {
+    final controls = _stage(.68, 1);
+    return FadeTransition(
+      opacity: _stage(.26, .58),
+      child: Scaffold(
+        appBar: AppBar(
+          leadingWidth: 76,
+          leading: Center(
+              child: GameIconButton(
+            tooltip: 'Back',
+            onPressed: onExit,
+            icon: Icons.arrow_back_ios_new_rounded,
+          )),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: RoundGlass(
+                  child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.groups_rounded,
+                      size: 20, color: GameColors.yellow),
+                  const SizedBox(width: 7),
+                  Text('${round.names.length} players',
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w700)),
+                ]),
+              )),
+            ),
+          ],
+        ),
+        body: SafeArea(
+            top: false,
+            child: Column(children: [
+              Expanded(child: _body(context)),
+              GameFooter(
+                  child: FadeTransition(
+                opacity: controls,
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, .32), end: Offset.zero)
+                      .animate(controls),
+                  child: HoldToReveal(onReveal: onReveal),
+                ),
+              )),
+            ])),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     final names = round.names;
     final order = [
       ...names.skip(round.firstSpeaker),
@@ -27,50 +92,59 @@ class RoundDashboard extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 450),
               padding: const EdgeInsets.fromLTRB(12, 22, 12, 40),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                          text: order.first,
-                          style: const TextStyle(color: GameColors.yellow)),
-                      const TextSpan(text: ' starts the round'),
-                    ]),
-                    textAlign: TextAlign.center,
-                    style: type.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        height: 1.14,
-                        letterSpacing: -.6),
-                  ),
-                ),
+                FadeTransition(
+                    opacity: _stage(.51, .84),
+                    child: SlideTransition(
+                        position:
+                            Tween(begin: const Offset(0, .45), end: Offset.zero)
+                                .animate(_stage(.51, .84)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Text.rich(
+                            TextSpan(children: [
+                              TextSpan(
+                                  text: order.first,
+                                  style: const TextStyle(
+                                      color: GameColors.yellow)),
+                              const TextSpan(text: ' starts the round'),
+                            ]),
+                            textAlign: TextAlign.center,
+                            style: type.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w900,
+                                height: 1.14,
+                                letterSpacing: -.6),
+                          ),
+                        ))),
                 const SizedBox(height: 12),
-                _RoundTable(order: order),
+                _RoundTable(order: order, entrance: entrance),
                 if (order.length > 8)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Wrap(
-                        spacing: 6,
-                        runSpacing: 7,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          for (var i = 7; i < order.length; i++)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                  color: GameColors.panel,
-                                  borderRadius: BorderRadius.circular(18)),
-                              child: Text.rich(TextSpan(children: [
-                                TextSpan(
-                                    text: '${i + 1}  ',
-                                    style: const TextStyle(
-                                        color: GameColors.yellow,
-                                        fontWeight: FontWeight.bold)),
-                                TextSpan(text: order[i]),
-                              ])),
-                            ),
-                        ]),
-                  ),
+                  FadeTransition(
+                      opacity: _stage(.67, 1),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Wrap(
+                            spacing: 6,
+                            runSpacing: 7,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              for (var i = 7; i < order.length; i++)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 7),
+                                  decoration: BoxDecoration(
+                                      color: const Color(0x33FFFFFF),
+                                      borderRadius: BorderRadius.circular(18)),
+                                  child: Text.rich(TextSpan(children: [
+                                    TextSpan(
+                                        text: '${i + 1}  ',
+                                        style: const TextStyle(
+                                            color: GameColors.yellow,
+                                            fontWeight: FontWeight.bold)),
+                                    TextSpan(text: order[i]),
+                                  ])),
+                                ),
+                            ]),
+                      )),
               ]),
             ),
           ),
@@ -81,8 +155,9 @@ class RoundDashboard extends StatelessWidget {
 }
 
 class _RoundTable extends StatelessWidget {
-  const _RoundTable({required this.order});
+  const _RoundTable({required this.order, required this.entrance});
   final List<String> order;
+  final Animation<double> entrance;
 
   @override
   Widget build(BuildContext context) {
@@ -93,17 +168,43 @@ class _RoundTable extends StatelessWidget {
         final side = bounds.maxWidth;
         final center = Offset(side * .5, side * .54);
         final radius = side * .32;
-        final artSize = side * .31;
+        final artSize = side * .33;
+        final table = entrance.drive(CurveTween(
+            curve: const Interval(.28, .72, curve: Curves.easeOutCubic)));
         return Stack(children: [
+          Positioned.fromRect(
+            rect: Rect.fromCircle(center: center, radius: radius),
+            child: FadeTransition(
+              opacity: table,
+              child: ScaleTransition(
+                scale: Tween(begin: .58, end: 1.0).animate(table),
+                child: const RoundGlass(
+                    blur: 22,
+                    tint: Color(0x26191108),
+                    child: SizedBox.expand()),
+              ),
+            ),
+          ),
           Positioned.fill(
               child: CustomPaint(
-            painter:
-                _TablePainter(seats: seats, center: center, radius: radius),
+            painter: _ArrowPainter(
+                seats: seats,
+                center: center,
+                radius: radius,
+                progress: entrance.drive(CurveTween(
+                    curve: const Interval(.72, .99, curve: Curves.easeInOut)))),
           )),
           Positioned.fromRect(
             rect: Rect.fromCenter(
                 center: center, width: artSize, height: artSize),
-            child: const ImpostorArt(),
+            child: FadeTransition(
+              opacity: table,
+              child: RotationTransition(
+                  turns: Tween(begin: -.065, end: 0.0).animate(table),
+                  child: ScaleTransition(
+                      scale: Tween(begin: .72, end: 1.0).animate(table),
+                      child: const ImpostorArt())),
+            ),
           ),
           for (var i = 0; i < seats; i++) _seat(i, seats, center, radius, side),
         ]);
@@ -150,21 +251,31 @@ class _RoundTable extends StatelessWidget {
                       ? 16
                       : 14,
               fontWeight: FontWeight.w700,
-              color: first ? Colors.white : const Color(0xFFE8E3D6),
+              color: Colors.white,
+              shadows: const [Shadow(color: Colors.black, blurRadius: 7)],
             )),
       ),
     );
+    final start = .38 + .18 * i / (seats - 1);
+    final appear = entrance.drive(CurveTween(
+        curve: Interval(start, start + .34, curve: Curves.easeOutCubic)));
     return Positioned(
       left: point.dx - width / 2,
       top: point.dy - size / 2 - (first ? labelHeight : 0),
       width: width,
-      child: Semantics(
-        label: more ? '${order.length - 7} more players' : '${i + 1}. $label',
-        excludeSemantics: true,
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [if (first) name, avatar, if (!first) name]),
-      ),
+      child: FadeTransition(
+          opacity: appear,
+          child: ScaleTransition(
+              scale: Tween(begin: .6, end: 1.0).animate(appear),
+              child: Semantics(
+                label: more
+                    ? '${order.length - 7} more players'
+                    : '${i + 1}. $label',
+                excludeSemantics: true,
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [if (first) name, avatar, if (!first) name]),
+              ))),
     );
   }
 }
@@ -184,48 +295,50 @@ class _Avatar extends StatelessWidget {
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: first
-                  ? const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFFFED8A),
-                        GameColors.yellow,
-                        Color(0xFFF9AB16)
-                      ],
-                    )
-                  : null,
-              color: first ? null : const Color(0xFF30291B),
-              border: Border.all(
-                  color: first ? GameColors.black : const Color(0xFF77612D),
-                  width: first ? 3 : 1.7),
-              boxShadow: first
-                  ? const [
-                      BoxShadow(
-                          color: Color(0x55FFCD26),
-                          blurRadius: 24,
-                          spreadRadius: 2)
-                    ]
-                  : null,
-            ),
-            child: Center(
-                child: SizedBox(
-              width: size * .68,
-              height: size * .61,
-              child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(initial,
-                      style: TextStyle(
-                          fontSize: size * .46,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                          color: first
-                              ? GameColors.black
-                              : const Color(0xFFFFE8A6)))),
-            )),
-          ),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: first
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                            Color(0xFFFFF3BC),
+                            GameColors.yellow,
+                            Color(0xFFE89E10)
+                          ])
+                    : null,
+                boxShadow: [
+                  if (first)
+                    const BoxShadow(
+                        color: Color(0x70FFCD26),
+                        blurRadius: 26,
+                        spreadRadius: 2)
+                  else
+                    const BoxShadow(
+                        color: Colors.black38,
+                        blurRadius: 12,
+                        offset: Offset(0, 5)),
+                ],
+              ),
+              child: RoundGlass(
+                blur: first ? 0 : 9,
+                tint: first ? Colors.transparent : const Color(0x99332A20),
+                child: Center(
+                    child: SizedBox(
+                  width: size * .68,
+                  height: size * .61,
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(initial,
+                          style: TextStyle(
+                              fontSize: size * .46,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                              color: first
+                                  ? GameColors.black
+                                  : const Color(0xFFFFE8A6)))),
+                )),
+              )),
         ),
         if (number != null)
           Positioned(
@@ -256,37 +369,27 @@ class _Avatar extends StatelessWidget {
   }
 }
 
-class _TablePainter extends CustomPainter {
-  const _TablePainter(
-      {required this.seats, required this.center, required this.radius});
+class _ArrowPainter extends CustomPainter {
+  _ArrowPainter(
+      {required this.seats,
+      required this.center,
+      required this.radius,
+      required this.progress})
+      : super(repaint: progress);
   final int seats;
   final Offset center;
   final double radius;
+  final Animation<double> progress;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (progress.value == 0) return;
     final circle = Rect.fromCircle(center: center, radius: radius);
-    final paint = Paint()
-      ..shader = const RadialGradient(colors: [
-        Color(0xFF483715),
-        Color(0xFF282113),
-        Color(0xFF201C13),
-      ], stops: [
-        0,
-        .72,
-        1
-      ]).createShader(circle);
-    canvas.drawCircle(center, radius, paint);
-    paint
-      ..shader = null
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..color = const Color(0xFF56441E);
-    canvas.drawCircle(center, radius, paint);
-
+    final paint = Paint()..style = PaintingStyle.stroke;
     // Clockwise from the starter to the second seat.
     const start = -math.pi / 2 + .35;
-    final end = -math.pi / 2 + 2 * math.pi / seats - (seats > 5 ? .25 : .31);
+    final target = -math.pi / 2 + 2 * math.pi / seats - (seats > 5 ? .25 : .31);
+    final end = start + (target - start) * progress.value;
     paint
       ..strokeCap = StrokeCap.round
       ..color = GameColors.yellow
@@ -295,11 +398,18 @@ class _TablePainter extends CustomPainter {
     final tip = center + Offset.fromDirection(end, radius);
     for (final angle in [-.65, .65]) {
       canvas.drawLine(
-          tip, tip + Offset.fromDirection(end - math.pi / 2 + angle, 9), paint);
+          tip,
+          tip +
+              Offset.fromDirection(
+                  end - math.pi / 2 + angle, 9 * progress.value),
+          paint);
     }
   }
 
   @override
-  bool shouldRepaint(_TablePainter old) =>
-      old.seats != seats || old.radius != radius || old.center != center;
+  bool shouldRepaint(_ArrowPainter old) =>
+      old.progress != progress ||
+      old.seats != seats ||
+      old.radius != radius ||
+      old.center != center;
 }
