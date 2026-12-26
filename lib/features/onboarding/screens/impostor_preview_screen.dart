@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../../impostor/impostor_banner.dart';
 import '../../impostor/round_glass.dart';
 import '../../impostor/swipe_reveal.dart';
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_ui.dart';
 
 /// A fixed example so onboarding never consumes a word from the real deck.
 class ImpostorPreviewScreen extends ConsumerStatefulWidget {
@@ -48,91 +48,38 @@ class _ImpostorPreviewScreenState extends ConsumerState<ImpostorPreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    return LayoutBuilder(builder: (context, constraints) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-              minHeight: constraints.maxHeight - AppSpacing.lg * 2),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                        colors: [AppColors.softGold, AppColors.metallicGold]),
-                    boxShadow: [
-                      BoxShadow(
-                          color: AppColors.metallicGold.withValues(alpha: .4),
-                          blurRadius: 22,
-                          spreadRadius: 1),
-                    ],
-                  ),
-                  child: const ExcludeSemantics(
-                      child: Text('🥸', style: TextStyle(fontSize: 38))),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Who’s the Impostor?',
-                  textAlign: TextAlign.center,
-                  style: type.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w800, height: 1.15)),
-              const SizedBox(height: AppSpacing.sm),
-              Text('Learn your Deen with friends.',
-                  textAlign: TextAlign.center,
-                  style: type.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500)),
-              const SizedBox(height: AppSpacing.xl),
-              Text(
-                  'Two players get the same word. The impostor gets only a hint. Can you spot them?',
-                  textAlign: TextAlign.center,
-                  style: type.bodyMedium?.copyWith(height: 1.45)),
-              const SizedBox(height: AppSpacing.lg),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Row(children: [
-                    _card(1),
-                    const SizedBox(width: AppSpacing.sm),
-                    _card(2),
-                    const SizedBox(width: AppSpacing.sm),
-                    _card(3),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text('Swipe up on a card to peek underneath. Release to hide it.',
-                  textAlign: TextAlign.center,
-                  style: type.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500)),
-              const SizedBox(height: AppSpacing.xl),
-              Text('Play anywhere. One phone. Endless laughs.',
-                  textAlign: TextAlign.center,
-                  style:
-                      type.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: AppSpacing.lg),
-              PremiumButton(
-                text: 'CONTINUE',
-                onPressed: () {
-                  setState(() => _revealed = null);
-                  ref.read(onboardingProvider.notifier).nextStep();
-                },
-              ),
-              const SizedBox(height: AppSpacing.md),
-            ],
-          ),
-        ),
-      );
-    });
+    return OnboardingPage(
+      footer: OnboardingButton('Continue', onPressed: () {
+        setState(() => _revealed = null);
+        ref.read(onboardingProvider.notifier).nextStep();
+      }),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const OnboardingBadge('🥸', size: 64),
+        const SizedBox(height: 18),
+        const OnboardingTitle('Who’s the Impostor?',
+            label: 'Learn your Deen with friends.',
+            detail:
+                'Two players get the same word. The impostor gets only a hint. Can you spot them?'),
+        const SizedBox(height: 24),
+        ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Row(children: [
+              _card(1),
+              const SizedBox(width: 8),
+              _card(2),
+              const SizedBox(width: 8),
+              _card(3)
+            ])),
+        const SizedBox(height: 20),
+        const OnboardingBody(
+            'Swipe up on a card to peek underneath. Release to hide it.'),
+        const SizedBox(height: 18),
+        const Text('Play anywhere. One phone. Endless laughs.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontWeight: FontWeight.w700, color: OnboardingPalette.ink)),
+      ]),
+    );
   }
 }
 

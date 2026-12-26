@@ -5,10 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/revenuecat_service.dart';
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_ui.dart';
 
 class SignupFormScreen extends ConsumerStatefulWidget {
   const SignupFormScreen({super.key});
@@ -137,246 +137,203 @@ class _SignupFormScreenState extends ConsumerState<SignupFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.lg),
-
-              // Header
-              Text(
-                'Create Your Account',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: AppColors.metallicGold,
-                      fontWeight: FontWeight.bold,
-                    ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: AppSpacing.sm),
-
-              Text(
-                'Almost there! Set up your account to save your progress.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: AppSpacing.xxl),
-
-              // First Name & Last Name side by side
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _firstNameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: 'First Name',
-                        prefixIcon: const Icon(Icons.person_outline),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide:
-                              const BorderSide(color: AppColors.glassBorder),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide:
-                              const BorderSide(color: AppColors.metallicGold),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Required';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _lastNameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: 'Last Name',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide:
-                              const BorderSide(color: AppColors.glassBorder),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          borderSide:
-                              const BorderSide(color: AppColors.metallicGold),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Required';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: AppSpacing.md),
-
-              // Email Field
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  hintText: 'you@example.com',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: const BorderSide(color: AppColors.glassBorder),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: const BorderSide(color: AppColors.metallicGold),
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter your email';
-                  }
-                  if (!value.contains('@') || !value.contains('.')) {
-                    return 'Please enter a valid email';
-                  }
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: AppSpacing.md),
-
-              // Password Field
-              TextFormField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  hintText: 'At least 6 characters',
-                  prefixIcon: const Icon(Icons.lock_outlined),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                      color: AppColors.textTertiary,
-                    ),
-                    onPressed: () {
-                      setState(() => _obscurePassword = !_obscurePassword);
-                    },
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: const BorderSide(color: AppColors.glassBorder),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    borderSide: const BorderSide(color: AppColors.metallicGold),
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a password';
-                  }
-                  if (value.length < 6) {
-                    return 'Password must be at least 6 characters';
-                  }
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-
-              // Terms
-              RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textTertiary,
-                      ),
-                  children: [
-                    const TextSpan(
-                        text: 'By creating an account, you agree to our '),
-                    WidgetSpan(
-                      child: GestureDetector(
-                        onTap: () =>
-                            _launchUrl('https://deenified.com/pages/terms'),
-                        child: Text(
-                          'Terms of Service',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.metallicGold,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: AppColors.metallicGold,
-                                  ),
-                        ),
-                      ),
-                    ),
-                    const TextSpan(text: ' and '),
-                    WidgetSpan(
-                      child: GestureDetector(
-                        onTap: () =>
-                            _launchUrl('https://deenified.com/pages/privacy'),
-                        child: Text(
-                          'Privacy Policy',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.metallicGold,
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: AppColors.metallicGold,
-                                  ),
-                        ),
-                      ),
-                    ),
-                    const TextSpan(text: '.'),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.lg),
-
-              // Submit Button
-              _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.metallicGold,
-                      ),
-                    )
-                  : PremiumButton(
-                      text: 'CREATE ACCOUNT & START LEARNING',
-                      onPressed: _handleSignup,
-                    ),
-
-              const SizedBox(height: AppSpacing.lg),
-            ],
-          ),
+    final stackNames = (MediaQuery.sizeOf(context).width < 390 ||
+        MediaQuery.textScalerOf(context).scale(16) > 17);
+    final firstName = TextFormField(
+      controller: _firstNameController,
+      textCapitalization: TextCapitalization.words,
+      decoration: InputDecoration(
+        labelText: 'First Name',
+        prefixIcon: !stackNames ? null : const Icon(Icons.person_outline),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.metallicGold),
         ),
       ),
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Required';
+        }
+        return null;
+      },
+    );
+    final lastName = TextFormField(
+      controller: _lastNameController,
+      textCapitalization: TextCapitalization.words,
+      decoration: InputDecoration(
+        labelText: 'Last Name',
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.glassBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: const BorderSide(color: AppColors.metallicGold),
+        ),
+      ),
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Required';
+        }
+        return null;
+      },
+    );
+    final fields = <Widget>[
+      if (stackNames) ...[
+        firstName,
+        const SizedBox(height: AppSpacing.md),
+        lastName,
+      ] else
+        Row(children: [
+          Expanded(child: firstName),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: lastName),
+        ]),
+      const SizedBox(height: AppSpacing.md),
+
+      // Email Field
+      TextFormField(
+        controller: _emailController,
+        keyboardType: TextInputType.emailAddress,
+        decoration: InputDecoration(
+          labelText: 'Email',
+          hintText: 'you@example.com',
+          prefixIcon: const Icon(Icons.email_outlined),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderSide: const BorderSide(color: AppColors.glassBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderSide: const BorderSide(color: AppColors.metallicGold),
+          ),
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Please enter your email';
+          }
+          if (!value.contains('@') || !value.contains('.')) {
+            return 'Please enter a valid email';
+          }
+          return null;
+        },
+      ),
+
+      const SizedBox(height: AppSpacing.md),
+
+      // Password Field
+      TextFormField(
+        controller: _passwordController,
+        obscureText: _obscurePassword,
+        decoration: InputDecoration(
+          labelText: 'Password',
+          hintText: 'At least 6 characters',
+          prefixIcon: const Icon(Icons.lock_outlined),
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+              color: AppColors.textTertiary,
+            ),
+            onPressed: () {
+              setState(() => _obscurePassword = !_obscurePassword);
+            },
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderSide: const BorderSide(color: AppColors.glassBorder),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderSide: const BorderSide(color: AppColors.metallicGold),
+          ),
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty) {
+            return 'Please enter a password';
+          }
+          if (value.length < 6) {
+            return 'Password must be at least 6 characters';
+          }
+          return null;
+        },
+      ),
+    ];
+    final terms = <Widget>[
+      // Terms
+      RichText(
+        textAlign: TextAlign.center,
+        text: TextSpan(
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: OnboardingPalette.muted,
+              ),
+          children: [
+            const TextSpan(text: 'By creating an account, you agree to our '),
+            WidgetSpan(
+              child: GestureDetector(
+                onTap: () => _launchUrl('https://deenified.com/pages/terms'),
+                child: Text(
+                  'Terms of Service',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: OnboardingPalette.bronze,
+                        decoration: TextDecoration.underline,
+                        decorationColor: OnboardingPalette.bronze,
+                      ),
+                ),
+              ),
+            ),
+            const TextSpan(text: ' and '),
+            WidgetSpan(
+              child: GestureDetector(
+                onTap: () => _launchUrl('https://deenified.com/pages/privacy'),
+                child: Text(
+                  'Privacy Policy',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: OnboardingPalette.bronze,
+                        decoration: TextDecoration.underline,
+                        decorationColor: OnboardingPalette.bronze,
+                      ),
+                ),
+              ),
+            ),
+            const TextSpan(text: '.'),
+          ],
+        ),
+      ),
+    ];
+    return OnboardingPage(
+      footer: OnboardingButton('Create account & start learning',
+          busy: _isLoading, onPressed: _handleSignup),
+      child: Form(
+          key: _formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const OnboardingArt(),
+            const SizedBox(height: 14),
+            const OnboardingTitle('Create Your Account',
+                detail:
+                    'Almost there! Set up your account to save your progress.'),
+            const SizedBox(height: 24),
+            OnboardingCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(children: fields)),
+            const SizedBox(height: 18),
+            ...terms,
+          ])),
     );
   }
 }

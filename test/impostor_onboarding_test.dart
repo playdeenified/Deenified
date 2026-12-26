@@ -4,12 +4,33 @@ import 'package:deenified/features/onboarding/screens/onboarding_flow_screen.dar
 import 'package:deenified/features/onboarding/screens/referral_influencer_screen.dart';
 import 'package:deenified/features/onboarding/screens/referral_source_screen.dart';
 import 'package:deenified/features/onboarding/screens/signup_form_screen.dart';
+import 'package:deenified/features/onboarding/widgets/glass_mosque.dart';
+import 'package:deenified/features/onboarding/widgets/onboarding_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('opening page starts the questionnaire and restores on Back',
+      (tester) async {
+    await _open(tester, width: 430, height: 932);
+    expect(find.text('Your Deen.\nSimplified.'), findsOneWidget);
+    expect(find.byType(GlassMosque), findsOneWidget);
+    expect(
+        tester
+            .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator))
+            .value,
+        1 / 18);
+    await _tap(tester, 'BEGIN MY JOURNEY');
+    expect(find.text('Who are you learning for?'), findsOneWidget);
+    expect(find.byType(GlassMosque), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Begin my journey'), findsOneWidget);
+  });
+
   testWidgets('preview follows referral source and goes directly to influencer',
       (tester) async {
     final flow = await _open(tester);
@@ -55,7 +76,7 @@ void main() {
     }
     await _tap(tester, 'CONTINUE');
     expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     _expectHidden();
     await _tap(tester, 'CONTINUE');
@@ -133,6 +154,72 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Plan complete!'), findsOneWidget);
   });
+  testWidgets(
+      'compact questionnaire retains selections and the referral field stays focused',
+      (tester) async {
+    await _open(tester, width: 320, height: 568);
+    final container = ProviderScope.containerOf(
+        tester.element(find.byType(OnboardingFlowScreen)),
+        listen: false);
+    await _tap(tester, 'Begin my journey');
+    const answers = [
+      ('Who are you learning for?', 'My Family'),
+      ('What is your main goal?', 'Grow closer to Allah'),
+      ("How would you describe your relationship with the Qur'an?", 'Growing'),
+      ('What stops you from practicing?', 'Too busy / No time'),
+      ('How do you learn best?', 'Both'),
+      ('When do you want to practice?', 'Morning'),
+      ('How much time daily?', '10 minutes'),
+      ('Where did you hear about us?', 'Instagram'),
+    ];
+    for (final (question, answer) in answers) {
+      expect(find.text(question), findsOneWidget);
+      expect(
+          tester
+              .widget<OnboardingButton>(find.byType(OnboardingButton))
+              .onPressed,
+          isNull);
+      await _tap(tester, answer);
+      if (answer == 'Too busy / No time') {
+        await _tap(tester, 'Resources are boring');
+      }
+      await _tap(tester, 'Continue');
+    }
+    final state = container.read(onboardingProvider);
+    expect(state.userType, 'family');
+    expect(state.motivation, 'closeness');
+    expect(state.relationshipWithAllah, 'growing');
+    expect(state.barriers, containsAll(['time', 'boring']));
+    expect(state.learningStyle, 'both');
+    expect(state.practiceTime, 'morning');
+    expect(state.commitmentLevel, 'serious');
+    expect(state.referralSource, 'instagram');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<OnboardingButton>(find.byType(OnboardingButton))
+            .onPressed,
+        isNotNull);
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue');
+    final field = find.byType(TextField);
+    await tester.ensureVisible(field);
+    await tester.showKeyboard(field);
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 248);
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue);
+    await tester.enterText(field, '@sample');
+    await _tap(tester, 'Continue');
+    expect(container.read(onboardingProvider).referralInfluencer, '@sample');
+    expect(container.read(onboardingProvider).currentStep, 11);
+  });
 }
 
 void _expectHidden() {
@@ -159,7 +246,8 @@ Future<Onboarding> _open(WidgetTester tester,
 }
 
 Future<void> _tap(WidgetTester tester, String text) async {
-  final target = find.text(text);
+  final target = find.textContaining(
+      RegExp('^${RegExp.escape(text)}\$', caseSensitive: false));
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);

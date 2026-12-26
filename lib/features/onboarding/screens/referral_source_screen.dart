@@ -3,9 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_question.dart';
+import '../widgets/onboarding_ui.dart';
 
 /// "Where did you hear about us?" — options are shuffled once per session so
 /// users don't just tap the top one, giving us honest attribution data.
@@ -28,113 +28,72 @@ class _ReferralSourceScreenState extends ConsumerState<ReferralSourceScreen> {
   }
 
   static const _allOptions = [
-    _SourceOption('Instagram', Icons.camera_alt_outlined, 'instagram'),
-    _SourceOption('TikTok', Icons.music_note, 'tiktok'),
-    _SourceOption('Friends or Family', Icons.people_outline, 'friends_family'),
-    _SourceOption('YouTube', Icons.smart_display_outlined, 'youtube'),
-    _SourceOption('Other', Icons.more_horiz, 'other'),
+    _SourceOption('Instagram', 'instagram'),
+    _SourceOption('TikTok', 'tiktok'),
+    _SourceOption('Friends or Family', 'friends_family'),
+    _SourceOption('YouTube', 'youtube'),
+    _SourceOption('Other', 'other'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingProvider);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight - AppSpacing.lg * 2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Where did you hear about us?',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                for (final opt in _options)
-                  _buildOption(
-                    context,
-                    label: opt.label,
-                    icon: opt.icon,
-                    value: opt.value,
-                    isSelected: state.referralSource == opt.value,
-                  ),
-                const SizedBox(height: AppSpacing.xl),
-                PremiumButton(
-                  text: 'CONTINUE',
-                  onPressed: state.referralSource != null
-                      ? () => ref.read(onboardingProvider.notifier).nextStep()
-                      : () {},
-                  isOutlined: state.referralSource == null,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    const question = 'Where did you hear about us?';
+    final options = <Widget>[
+      for (final opt in _options)
+        _buildOption(
+          context,
+          label: opt.label,
+          value: opt.value,
+          isSelected: state.referralSource == opt.value,
+        ),
+    ];
+    return OnboardingQuestion(
+        title: question,
+        label: 'Discovery',
+        grid: true,
+        choices: options,
+        onContinue: state.referralSource != null
+            ? () => ref.read(onboardingProvider.notifier).nextStep()
+            : null);
   }
 
   Widget _buildOption(
     BuildContext context, {
     required String label,
-    required IconData icon,
     required String value,
     required bool isSelected,
   }) {
-    return ContentCard(
+    void select() =>
+        ref.read(onboardingProvider.notifier).setReferralSource(value);
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    return Semantics(
       selected: isSelected,
-      onTap: () =>
-          ref.read(onboardingProvider.notifier).setReferralSource(value),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              gradient: isSelected
-                  ? const LinearGradient(
-                      colors: [AppColors.softGold, AppColors.metallicGold],
-                    )
-                  : null,
-              color: isSelected ? null : AppColors.cream,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: isSelected ? AppColors.heroBlack : AppColors.darkGold,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ),
-          if (isSelected)
-            const Icon(Icons.check_circle, color: AppColors.metallicGold),
-        ],
+      button: true,
+      child: OnboardingCard(
+        selected: isSelected,
+        padding:
+            EdgeInsets.symmetric(horizontal: narrow ? 8 : 12, vertical: 16),
+        onTap: select,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          SizedBox.square(
+              dimension: narrow ? 30 : 36,
+              child: FittedBox(child: SourceBadge(value))),
+          SizedBox(width: narrow ? 7 : 10),
+          Flexible(
+              child: Text(label,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: narrow ? 13 : 15,
+                      color: OnboardingPalette.ink,
+                      height: 1.2))),
+        ]),
       ),
     );
   }
 }
 
 class _SourceOption {
-  const _SourceOption(this.label, this.icon, this.value);
+  const _SourceOption(this.label, this.value);
   final String label;
-  final IconData icon;
   final String value;
 }
