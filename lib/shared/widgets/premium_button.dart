@@ -140,15 +140,18 @@ class _PremiumButtonState extends State<PremiumButton>
                       ),
                       const SizedBox(width: 8),
                     ],
-                    Text(
-                      widget.text,
-                      style: TextStyle(
-                        color: widget.isOutlined
-                            ? AppColors.darkGold
-                            : AppColors.heroBlack,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
+                    Flexible(
+                      child: Text(
+                        widget.text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: widget.isOutlined
+                              ? AppColors.darkGold
+                              : AppColors.heroBlack,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ],

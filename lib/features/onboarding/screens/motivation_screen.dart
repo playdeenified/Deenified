@@ -55,6 +55,13 @@ class MotivationScreen extends ConsumerWidget {
                   value: 'halal_fun',
                   isSelected: state.motivation == 'halal_fun',
                 ),
+                _buildOption(
+                  context,
+                  ref,
+                  label: 'Have halal fun with friends',
+                  value: 'fun_with_friends',
+                  isSelected: state.motivation == 'fun_with_friends',
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 PremiumButton(
                   text: 'CONTINUE',
@@ -84,15 +91,16 @@ class MotivationScreen extends ConsumerWidget {
       onTap: () => ref.read(onboardingProvider.notifier).setMotivation(value),
       child: Row(
         children: [
-          Text(
-            label,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: isSelected
-                      ? AppColors.metallicGold
-                      : AppColors.textPrimary,
-                ),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: isSelected
+                        ? AppColors.metallicGold
+                        : AppColors.textPrimary,
+                  ),
+            ),
           ),
-          const Spacer(),
           if (isSelected)
             const Icon(
               Icons.check_circle,

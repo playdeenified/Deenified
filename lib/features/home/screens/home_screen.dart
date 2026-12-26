@@ -8,6 +8,7 @@ import '../../../core/constants/daily_verses.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../impostor/impostor_banner.dart';
 
 /// Redesigned home screen — Cream & Gold theme.
 /// Mirrors the design reference: greeting row, "continue reading" hero card,
@@ -48,6 +49,11 @@ class HomeScreen extends ConsumerWidget {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               sliver: const SliverToBoxAdapter(child: _VerseOfTheDayCard()),
+            ),
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+              sliver: SliverToBoxAdapter(child: ImpostorBanner(compact: true)),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
             SliverPadding(

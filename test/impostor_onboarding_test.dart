@@ -1,0 +1,167 @@
+import 'package:deenified/features/onboarding/providers/onboarding_provider.dart';
+import 'package:deenified/features/onboarding/screens/impostor_preview_screen.dart';
+import 'package:deenified/features/onboarding/screens/onboarding_flow_screen.dart';
+import 'package:deenified/features/onboarding/screens/referral_influencer_screen.dart';
+import 'package:deenified/features/onboarding/screens/referral_source_screen.dart';
+import 'package:deenified/features/onboarding/screens/signup_form_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets('preview follows referral source and goes directly to influencer',
+      (tester) async {
+    final flow = await _open(tester);
+    flow.goToStep(8);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReferralSourceScreen), findsOneWidget);
+    await _tap(tester, 'TikTok');
+    await _tap(tester, 'CONTINUE');
+    expect(find.byType(ImpostorPreviewScreen), findsOneWidget);
+    expect(
+        tester
+            .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator))
+            .value,
+        10 / 18);
+    expect(find.textContaining('Swipe up on a card'), findsOneWidget);
+    for (final player in [1, 2, 3]) {
+      final card = find.byKey(ValueKey('preview-$player'));
+      final gesture = await tester.startGesture(tester.getCenter(card));
+      await tester.pump(const Duration(milliseconds: 750));
+      _expectHidden();
+      await gesture.moveBy(const Offset(0, -48));
+      await tester.pump();
+      final cover = find.descendant(
+          of: card, matching: find.byKey(const ValueKey('sliding-cover')));
+      final answer = find.text(player == 3 ? 'IMPOSTOR' : 'Kaaba');
+      final peek = tester.getRect(answer);
+      expect(tester.getBottomLeft(cover).dy,
+          closeTo(tester.getBottomLeft(card).dy - 48, .01));
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump();
+      expect(tester.getRect(answer), peek);
+      expect(peek.top, greaterThan(tester.getBottomLeft(cover).dy));
+      expect(find.text('Kaaba'), player == 3 ? findsNothing : findsOneWidget);
+      expect(
+          find.text('IMPOSTOR'), player == 3 ? findsOneWidget : findsNothing);
+      expect(
+          find.text('Direction'), player == 3 ? findsOneWidget : findsNothing);
+      await gesture.up();
+      await tester.pump();
+      _expectHidden();
+      await tester.pumpAndSettle();
+    }
+    await _tap(tester, 'CONTINUE');
+    expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    _expectHidden();
+    await _tap(tester, 'CONTINUE');
+    expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
+  });
+
+  testWidgets('preview hides on interruption and works on a small screen',
+      (tester) async {
+    final flow = await _open(tester, width: 320, height: 568);
+    flow.goToStep(9);
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('preview-3'));
+    await tester.ensureVisible(card);
+    final gesture = await tester.startGesture(tester.getCenter(card));
+    await tester.pump(const Duration(milliseconds: 750));
+    _expectHidden();
+    await gesture.moveBy(const Offset(0, -48));
+    await tester.pump();
+    expect(find.text('Direction'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    _expectHidden();
+    await gesture.cancel();
+    await _tap(tester, 'CONTINUE');
+    expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'hero, friends goal, personalized plan and subscription benefit agree',
+      (tester) async {
+    final flow = await _open(tester);
+    expect(find.textContaining('Islamic party games like Impostor'),
+        findsOneWidget);
+    flow.goToStep(2);
+    await tester.pumpAndSettle();
+    const goal = 'Have halal fun with friends';
+    await _tap(tester, goal);
+    await _tap(tester, 'CONTINUE');
+    expect(find.text(goal), findsNothing);
+    flow.goToStep(15);
+    await tester.pumpAndSettle();
+    expect(find.text(goal), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    const purchases = MethodChannel('purchases_flutter');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(purchases, (call) async {
+      expect(call.method, 'getOfferings');
+      return {'all': {}, 'current': null};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(purchases, null));
+    await _tap(tester, 'UNLOCK MY PLAN');
+    expect(find.text('Unlimited Impostor Games'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    flow.nextStep();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignupFormScreen), findsNothing);
+    expect(find.text('Unlock Full Access'), findsOneWidget);
+    flow.markPaywallPassed();
+    flow.nextStep();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignupFormScreen), findsOneWidget);
+  });
+
+  testWidgets('the shifted plan loading step still advances exactly once',
+      (tester) async {
+    final flow = await _open(tester);
+    flow.goToStep(12);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Building your plan...'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Plan complete!'), findsOneWidget);
+  });
+}
+
+void _expectHidden() {
+  expect(find.byType(ImpostorPreviewScreen), findsOneWidget);
+  expect(find.text('Kaaba'), findsNothing);
+  expect(find.text('IMPOSTOR'), findsNothing);
+  expect(find.text('Direction'), findsNothing);
+}
+
+Future<Onboarding> _open(WidgetTester tester,
+    {double width = 390, double height = 844}) async {
+  tester.view.physicalSize = Size(width, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: OnboardingFlowScreen())));
+  await tester.pumpAndSettle();
+  return ProviderScope.containerOf(
+          tester.element(find.byType(OnboardingFlowScreen)),
+          listen: false)
+      .read(onboardingProvider.notifier);
+}
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  final target = find.text(text);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}

@@ -6,6 +6,7 @@ import '../../features/onboarding/screens/onboarding_flow_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/home/screens/main_shell_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/impostor/impostor_screen.dart';
 import '../../features/surah_mastery/screens/surah_list_screen.dart';
 import '../../features/surah_mastery/screens/surah_detail_screen.dart';
 import '../../features/surah_mastery/screens/surah_search_screen.dart';
@@ -27,6 +28,7 @@ class AppRoutes {
   static const quiz = '/quiz/:surahId';
   static const profile = '/profile';
   static const practice = '/practice';
+  static const impostor = '/practice/impostor';
   static const practiceQuiz = '/practice-quiz/:category';
   static const dailyChallenge = '/daily-challenge';
   static const surahReader = '/surah/:id/read';
@@ -147,6 +149,12 @@ final appRouter = GoRouter(
       path: AppRoutes.dailyChallenge,
       pageBuilder: (context, state) =>
           _fadePage(state, const QuizScreen(surahId: 0)),
+    ),
+
+    GoRoute(
+      path: AppRoutes.impostor,
+      pageBuilder: (context, state) =>
+          _fadePage(state, const ImpostorScreen()),
     ),
 
     GoRoute(

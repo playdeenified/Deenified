@@ -15,6 +15,7 @@ class PlanRevealScreen extends ConsumerWidget {
     'consistency': 'Be consistent with your Deen',
     'confidence': 'Build confidence in prayer',
     'halal_fun': 'Halal fun & learning',
+    'fun_with_friends': 'Have halal fun with friends',
   };
 
   static const _styleLabels = {

@@ -64,12 +64,9 @@ class OnboardingState {
   }
 }
 
-/// Total number of onboarding screens
-const int totalOnboardingSteps = 17;
-
-/// Index of the hard paywall in the onboarding PageView. The user CANNOT
-/// advance past this step until they've actually purchased/restored.
-const int paywallStepIndex = 15;
+/// The last two screens are always the paywall and account creation.
+const int totalOnboardingSteps = 18;
+const int paywallStepIndex = totalOnboardingSteps - 2;
 
 /// Onboarding provider to manage onboarding flow state
 @riverpod

@@ -17,6 +17,7 @@ import 'learning_style_screen.dart';
 import 'practice_time_screen.dart';
 import 'commitment_screen.dart';
 import 'referral_source_screen.dart';
+import 'impostor_preview_screen.dart';
 import 'referral_influencer_screen.dart';
 import 'social_proof_screen.dart';
 import 'loading_screen.dart';
@@ -50,14 +51,15 @@ class OnboardingFlowScreen extends ConsumerWidget {
     PracticeTimeScreen(), // 6  practice_time
     CommitmentScreen(), // 7  commitment_level
     ReferralSourceScreen(), // 8  referral_source (randomized)
-    ReferralInfluencerScreen(), // 9  referral_influencer
-    SocialProofScreen(), // 10 testimonials, 4.9
-    LoadingScreen(stepIndex: 11), // 11 "Building your plan..."
-    PlanCompleteScreen(), // 12 celebration
-    RatingsScreen(), // 13 in-app rating
-    PlanRevealScreen(), // 14 reflects their answers
-    PaywallScreen(), // 15 HARD paywall
-    SignupFormScreen(), // 16 account creation
+    ImpostorPreviewScreen(), // 9  playable example
+    ReferralInfluencerScreen(), // 10 referral_influencer
+    SocialProofScreen(), // 11 testimonials, 4.9
+    LoadingScreen(stepIndex: 12), // 12 "Building your plan..."
+    PlanCompleteScreen(), // 13 celebration
+    RatingsScreen(), // 14 in-app rating
+    PlanRevealScreen(), // 15 reflects their answers
+    PaywallScreen(), // 16 HARD paywall
+    SignupFormScreen(), // 17 account creation
   ];
 
   void _handleBack(WidgetRef ref, BuildContext context) {
@@ -83,7 +85,8 @@ class OnboardingFlowScreen extends ConsumerWidget {
 
     // Paywall + signup get the full-bleed dark surface; everything else
     // sits on the rounded white card with the progress bar on top.
-    final hideProgressBar = step >= 15;
+    assert(_steps.length == totalOnboardingSteps);
+    final hideProgressBar = step >= paywallStepIndex;
 
     return Scaffold(
       backgroundColor: AppColors.richBlack,

@@ -245,6 +245,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _buildValueProp(
+                    icon: Icons.groups_rounded,
+                    text: 'Unlimited Impostor Games',
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _buildValueProp(
                     icon: Icons.local_fire_department,
                     text: 'Streaks & XP Rewards',
                   ),
@@ -320,8 +325,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   ),
 
                   // Terms of Use & Privacy Policy (required by Apple 3.1.2c)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
                     children: [
                       GestureDetector(
                         onTap: () =>
@@ -386,11 +391,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           child: Icon(icon, color: AppColors.metallicGold, size: 20),
         ),
         const SizedBox(width: AppSpacing.md),
-        Text(
-          text,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.textPrimary,
-              ),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+          ),
         ),
       ],
     );

@@ -1,7 +1,10 @@
 import 'package:deenified/core/constants/daily_verses.dart';
+import 'package:deenified/core/router/app_router.dart';
 import 'package:deenified/core/theme/app_theme.dart';
 import 'package:deenified/features/home/screens/home_screen.dart';
 import 'package:deenified/features/home/screens/main_shell_screen.dart';
+import 'package:deenified/features/impostor/impostor_screen.dart';
+import 'package:deenified/features/practice/screens/practice_screen.dart';
 import 'package:deenified/providers/providers.dart';
 import 'package:deenified/shared/widgets/activity_tracker.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +79,66 @@ void main() {
         .setMockMessageHandler('flutter/assets', null);
   });
 
+  testWidgets('Home and Trivia open the same game and preserve the source tab',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = ProviderContainer(overrides: [
+      activityProvider.overrideWith(
+        () => ActivityController(
+          backend: _Backend(),
+          now: DateTime.now,
+          inLearningArea: () => true,
+        ),
+      ),
+      userProfileProvider.overrideWith(_Profile.new),
+      surahsProvider.overrideWith((ref) async => []),
+    ]);
+    final router = GoRouter(
+      initialLocation: AppRoutes.home,
+      routes: appRouter.configuration.routes,
+    );
+    try {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            theme: AppTheme.darkTheme,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final (label, screen) in [
+        ('IMPOSTOR GAME', HomeScreen),
+        ('Play now', PracticeScreen),
+      ]) {
+        if (screen == PracticeScreen) {
+          await tester.tap(find.text('Trivia'));
+          await tester.pumpAndSettle();
+          expect(find.text('Quiz topics'), findsOneWidget);
+          expect(find.text('Quran'), findsOneWidget);
+        }
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(find.byType(ImpostorScreen), findsOneWidget);
+        expect(find.text('START GAME'), findsOneWidget);
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.byType(screen), findsOneWidget);
+      }
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+      container.dispose();
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+  });
+
   testWidgets('visible home verse changes at 12 AM and refreshes on resume', (
     tester,
   ) async {
@@ -144,6 +207,7 @@ void main() {
       }
       expect(find.text('Stories'), findsNothing);
       expect(find.text('Audio Stories'), findsNothing);
+      expect(find.text('IMPOSTOR GAME'), findsOneWidget);
 
       now = now.add(const Duration(milliseconds: 1999));
       await tester.pump(const Duration(milliseconds: 1999));

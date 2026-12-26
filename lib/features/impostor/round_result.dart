@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+
+import 'impostor_game.dart';
+import 'widgets.dart';
+
+class RoundResult extends StatelessWidget {
+  const RoundResult({super.key, required this.round});
+  final ImpostorRound round;
+
+  @override
+  Widget build(BuildContext context) {
+    final impostors = round.impostors.map((i) => round.names[i]).toList();
+    final others = [
+      for (final (i, name) in round.names.indexed)
+        if (!round.impostors.contains(i)) name,
+    ];
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _ImpostorPanel(names: impostors, total: round.names.length),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 12, 16),
+              decoration: BoxDecoration(
+                color: GameColors.panel,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Row(children: [
+                Expanded(
+                    child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Secret word',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(color: GameColors.muted)),
+                    const SizedBox(height: 3),
+                    Text(round.answer.word,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineMedium
+                            ?.copyWith(
+                                fontWeight: FontWeight.w800, height: 1.12)),
+                  ],
+                )),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Did you know?',
+                  style: IconButton.styleFrom(
+                    backgroundColor: GameColors.tint,
+                    foregroundColor: GameColors.yellow,
+                  ),
+                  icon: const Icon(Icons.lightbulb_outline_rounded),
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    backgroundColor: GameColors.panel,
+                    builder: (context) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Eyebrow('DID YOU KNOW?'),
+                          const SizedBox(height: 12),
+                          Text(round.answer.fact,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+            if (impostors.length > 3) _players(impostors, impostors: true),
+            _players(others),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _players(List<String> names, {bool impostors = false}) {
+    final ink = impostors ? GameColors.yellow : GameColors.muted;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 7,
+          runSpacing: 7,
+          children: [
+            Icon(
+                impostors
+                    ? Icons.visibility_off_rounded
+                    : Icons.people_outline_rounded,
+                color: ink,
+                semanticLabel: impostors ? 'Impostors' : 'Other players'),
+            for (final name in names)
+              Container(
+                decoration: BoxDecoration(
+                  color: impostors ? GameColors.tint : GameColors.panel,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                child: Text(name,
+                    style: TextStyle(
+                        color: ink, fontSize: 15, fontWeight: FontWeight.w700)),
+              ),
+          ]),
+    );
+  }
+}
+
+class _ImpostorPanel extends StatelessWidget {
+  const _ImpostorPanel({required this.names, required this.total});
+  final int total;
+  final List<String> names;
+
+  @override
+  Widget build(BuildContext context) {
+    final many = names.length > 3;
+    final initial =
+        many ? '${names.length}' : names.first.characters.first.toUpperCase();
+    return LayoutBuilder(builder: (context, bounds) {
+      final width = bounds.maxWidth;
+      return Container(
+        constraints: BoxConstraints(minHeight: width * .81),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          border: Border.all(color: GameColors.yellow, width: 1.7),
+          borderRadius: BorderRadius.circular(30),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF493816), Color(0xFF2B220F), Color(0xFF201B11)],
+          ),
+        ),
+        child: Stack(alignment: Alignment.bottomLeft, children: [
+          Positioned(
+            right: 6,
+            top: -width * .06,
+            width: width * .71,
+            height: width * .78,
+            child: ExcludeSemantics(
+              child: FittedBox(
+                  fit: BoxFit.contain,
+                  alignment: Alignment.topRight,
+                  child: Text(initial,
+                      style: const TextStyle(
+                          height: 1,
+                          fontSize: 160,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0x44FFCF36)))),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 50, 20, 22),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                        color: GameColors.yellow,
+                        borderRadius: BorderRadius.circular(10)),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    child: Text(names.length == 1 ? 'Impostor' : 'Impostors',
+                        style: const TextStyle(
+                            color: GameColors.black,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15)),
+                  ),
+                  const SizedBox(height: 9),
+                  if (!many)
+                    for (final name in names)
+                      SizedBox(
+                        width: double.infinity,
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(name,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.1,
+                                    fontSize: names.length == 1 ? 46 : 32))),
+                      ),
+                  if (many)
+                    Text('${names.length} of $total players',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w900, fontSize: 30)),
+                ]),
+          ),
+        ]),
+      );
+    });
+  }
+}

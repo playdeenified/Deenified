@@ -68,8 +68,9 @@ class HeroScreen extends ConsumerWidget {
                 // Concise merged mission line
                 Text(
                   'Low iman often isn\'t rebellion — it\'s burnout. '
-                  'Deenified makes the Qur\'an easy to return to through '
-                  'guided recitation and fun, gamified trivia.',
+                  'Return to the Qur’an with guided recitation, test your '
+                  'knowledge with trivia, and play Islamic party games '
+                  'like Impostor with friends.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: AppColors.textSecondary,

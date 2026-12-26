@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../impostor/impostor_banner.dart';
 
 /// Trivia screen — topic-based quiz categories
 class PracticeScreen extends ConsumerWidget {
@@ -45,7 +46,7 @@ class PracticeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Pick a topic and level up your knowledge',
+                      'Play with friends or pick a quiz topic',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -55,6 +56,23 @@ class PracticeScreen extends ConsumerWidget {
               ),
             ),
 
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg, 4, AppSpacing.lg, AppSpacing.lg),
+              sliver: SliverToBoxAdapter(child: ImpostorBanner()),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, 0, AppSpacing.lg, 12),
+                child: Text(
+                  'Quiz topics',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+            ),
             // Category rows
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
