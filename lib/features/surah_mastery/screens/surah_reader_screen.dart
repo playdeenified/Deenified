@@ -1,36 +1,61 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
+import '../../../core/router/app_router.dart';
+import '../../../providers/reader_audio_provider.dart';
+import '../../../providers/reading_progress.dart';
+import '../../../shared/widgets/recitation_bar.dart';
 import '../../../services/quran_api_service.dart';
 import '../../../services/quran_audio_service.dart';
 import '../../../services/surah_settings_service.dart';
+import '../widgets/reading_viewport.dart';
 import '../widgets/reciter_picker_sheet.dart';
 import '../widgets/surah_settings_sheet.dart';
 import '../widgets/tajweed_text.dart';
 
+final readerApiProvider = Provider((ref) => QuranApiService.instance);
+
 /// Full Surah reading screen with Arabic text, translation,
 /// expandable word-by-word breakdowns, and reciter audio playback.
-class SurahReaderScreen extends StatefulWidget {
+class SurahReaderScreen extends ConsumerStatefulWidget {
   final int surahId;
   final String surahName;
+  final ReaderLaunch? launch;
 
   const SurahReaderScreen({
     super.key,
     required this.surahId,
     required this.surahName,
+    this.launch,
   });
 
   @override
-  State<SurahReaderScreen> createState() => _SurahReaderScreenState();
+  ConsumerState<SurahReaderScreen> createState() => _SurahReaderScreenState();
 }
 
-class _SurahReaderScreenState extends State<SurahReaderScreen> {
+class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
   late Future<List<QuranVerse>> _versesFuture;
   final Set<int> _expandedVerses = {};
-  final ScrollController _scrollController = ScrollController();
-  final Map<int, GlobalKey> _verseKeys = {};
+  final _viewport = GlobalKey<ReadingViewportState>();
+  late final ReadingProgress _progress;
+  late final QuranAudioService _audio;
+  late final QuranApiService _api;
+  late final StreamSubscription<int?> _playback;
+  late final AppLifecycleListener _lifecycle;
+  Timer? _checkpointTimer;
+  int? _activeAyah;
+  bool _loaded = false;
+  bool _asking = false;
+  bool _closing = false;
+  bool _dirty = true;
+  bool _promptOnReturn = false;
+  ReadingPlace? _recovery;
 
   // Per-verse repeat cycle state. Only one verse is "active" at a time —
   // tapping the repeat-cycle icon advances through:
@@ -38,41 +63,32 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
   int? _activeRepeatVerseIndex;
   int _activeRepeatCount = 0; // 0 = idle, 1/2/3 = count, -1 = infinite
 
-  // Last verse we auto-scrolled to (so we don't re-scroll on every stream tick)
-  int? _lastAutoScrolledVerse;
-  String? _selectedReciterName;
-
   @override
   void initState() {
     super.initState();
-    _versesFuture = QuranApiService.instance.getVersesByChapter(widget.surahId);
-    QuranAudioService.instance.setSurahDisplayName(widget.surahName);
-    // Kick off the audio queue prefetch in parallel with the text load so
-    // tapping play is instant instead of triggering the network round-trip.
-    QuranAudioService.instance.warmUp(widget.surahId);
-    _refreshSelectedReciterName();
-    SurahSettingsService.instance
-        .ensureLoaded()
-        .then((_) => mounted ? setState(() {}) : null);
+    _progress = ref.read(readingProgressProvider);
+    _audio = ref.read(readerAudioProvider);
+    _api = ref.read(readerApiProvider);
+    final launch = widget.launch;
+    _expandedVerses.addAll(launch?.place.expanded ?? const []);
+    _recovery = launch?.recover == true ? launch!.place : null;
+    _promptOnReturn = _recovery != null;
+    _versesFuture = _loadVerses();
+    _playback = _audio.playingAyahs(widget.surahId).listen(_onPlayback);
+    _audio.warmUp(widget.surahId,
+        name: widget.surahName,
+        fromAyah: launch == null ? null : launch.place.ayah ?? 1);
+    _lifecycle = AppLifecycleListener(
+      onInactive: _checkpoint,
+      onHide: _onBackground,
+      onPause: _onBackground,
+      onResume: _showReturnPrompt,
+    );
     SurahSettingsService.instance.addListener(_onSettingsChanged);
   }
 
   void _onSettingsChanged() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _refreshSelectedReciterName() async {
-    try {
-      final id = await QuranAudioService.instance.getSelectedReciterId();
-      final reciters = await QuranApiService.instance.getReciters();
-      final match = reciters.firstWhere(
-        (r) => r.id == id,
-        orElse: () => Reciter(id: id, reciterName: 'Reciter $id'),
-      );
-      if (mounted) setState(() => _selectedReciterName = match.reciterName);
-    } catch (_) {
-      // Best-effort — fine if it fails (e.g. offline)
-    }
   }
 
   @override
@@ -82,16 +98,18 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     // silence the recitation. The user stops it from the playback bar or
     // the lock-screen controls.
     SurahSettingsService.instance.removeListener(_onSettingsChanged);
-    _scrollController.dispose();
+    _lifecycle.dispose();
+    _checkpointTimer?.cancel();
+    _playback.cancel();
     super.dispose();
   }
 
   Future<void> _openReciterPicker() async {
     final pickedId = await showReciterPickerSheet(context);
     if (pickedId != null) {
-      await _refreshSelectedReciterName();
+      if (!mounted) return;
       // Prefetch with the new reciter so the next play tap is instant.
-      QuranAudioService.instance.warmUp(widget.surahId);
+      _audio.warmUp(widget.surahId, name: widget.surahName);
     }
   }
 
@@ -102,7 +120,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       _activeRepeatCount = 0;
     });
     try {
-      await QuranAudioService.instance.playSurah(widget.surahId);
+      await _audio.playSurah(widget.surahId);
     } catch (_) {
       _showAudioError();
     }
@@ -140,10 +158,9 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
 
     try {
       if (nextCount == 0) {
-        await QuranAudioService.instance.stop();
+        await _audio.stop();
       } else {
-        await QuranAudioService.instance
-            .repeatVerse(widget.surahId, verseIndex, nextCount);
+        await _audio.repeatVerse(widget.surahId, verseIndex, nextCount);
       }
     } catch (_) {
       _showAudioError();
@@ -157,8 +174,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       _activeRepeatCount = 0;
     });
     try {
-      await QuranAudioService.instance
-          .playFromVerse(widget.surahId, verseIndex);
+      await _audio.playFromVerse(widget.surahId, verseIndex);
     } catch (_) {
       _showAudioError();
     }
@@ -170,8 +186,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       context: context,
       backgroundColor: AppColors.deepCharcoal,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       builder: (_) => _RepeatOptionsSheet(verseNumber: verseNumber),
     );
@@ -185,8 +200,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
         _activeRepeatVerseIndex = verseIndex;
         _activeRepeatCount = choice.repeatCount;
       });
-      await QuranAudioService.instance
-          .repeatVerse(widget.surahId, verseIndex, choice.repeatCount);
+      await _audio.repeatVerse(widget.surahId, verseIndex, choice.repeatCount);
     } catch (_) {
       _showAudioError();
     }
@@ -207,31 +221,198 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
     );
   }
 
-  void _autoScrollToVerse(int verseNumber) {
-    if (_lastAutoScrolledVerse == verseNumber) return;
-    _lastAutoScrolledVerse = verseNumber;
-    final key = _verseKeys[verseNumber];
-    final ctx = key?.currentContext;
-    if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOut,
-      alignment: 0.2,
+  Future<List<QuranVerse>> _loadVerses() async {
+    // Lay out the restored verse with the user's font settings from frame one.
+    try {
+      await SurahSettingsService.instance.ensureLoaded();
+    } catch (_) {
+      // Keep reading with the default font if preferences are unavailable.
+    }
+    return _api.getVersesByChapter(widget.surahId);
+  }
+
+  void _onPlayback(int? ayah) {
+    if (!mounted || _activeAyah == ayah) return;
+    setState(() => _activeAyah = ayah);
+    if (ayah != null && _loaded && !_asking && !_closing) {
+      _dirty = true;
+      _viewport.currentState?.follow(ayah);
+      _checkpoint();
+    }
+  }
+
+  void _onReaderReady() {
+    if (!mounted || _loaded || _closing) return;
+    _loaded = true;
+    if (_promptOnReturn) {
+      _showReturnPrompt();
+    } else {
+      if (_activeAyah != null && widget.launch?.place.ayah == null) {
+        _viewport.currentState?.follow(_activeAyah!);
+      }
+      _checkpoint();
+    }
+  }
+
+  ReadingPlace _capture() {
+    final playing = _audio.playingAyah(widget.surahId);
+    final position = _viewport.currentState?.capture();
+    final saved = widget.launch?.place;
+    return ReadingPlace(
+      surahId: widget.surahId,
+      name: widget.surahName,
+      ayah: playing ?? position?.ayah ?? saved?.ayah ?? 1,
+      top: playing != null && playing != position?.ayah
+          ? 0
+          : position?.top ?? saved?.top ?? 0,
+      expanded: _expandedVerses.toList(),
+      listening: playing != null,
     );
+  }
+
+  void _moved() {
+    if (!_loaded || _asking || _closing) return;
+    _dirty = true;
+    _checkpointTimer ??= Timer(const Duration(milliseconds: 250), _checkpoint);
+  }
+
+  void _checkpoint() {
+    _checkpointTimer?.cancel();
+    _checkpointTimer = null;
+    if (!_loaded || !_dirty || _asking || _closing) return;
+    unawaited(_progress.checkpoint(_capture()));
+  }
+
+  void _onBackground() {
+    if (_closing || _asking || !_dirty) return;
+    _promptOnReturn = true;
+    _checkpoint();
+  }
+
+  void _showReturnPrompt() {
+    if (!mounted ||
+        !_loaded ||
+        !_promptOnReturn ||
+        _asking ||
+        _closing ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    _promptOnReturn = false;
+    _askToSave(exit: false, recovered: _recovery);
+    _recovery = null;
+  }
+
+  void _close() {
+    _closing = true;
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      context.go(AppRoutes.home);
+    }
+  }
+
+  Future<void> _askToSave({required bool exit, ReadingPlace? recovered}) async {
+    if (_asking || _closing) return;
+    if (!_loaded || !_dirty) {
+      if (exit) _close();
+      return;
+    }
+    _checkpointTimer?.cancel();
+    _checkpointTimer = null;
+    _asking = true;
+    final place = recovered ?? _capture();
+    unawaited(_progress.checkpoint(place));
+    final save = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        backgroundColor: AppColors.cream,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        title: const Text('Do you want to save your progress?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                color: AppColors.textPrimary)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('${place.name} · Ayah ${place.ayah}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 16, color: AppColors.textSecondary)),
+          const SizedBox(height: 22),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.softGold,
+                foregroundColor: AppColors.heroBlack,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save progress',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Don’t save progress',
+                  style: TextStyle(color: AppColors.textSecondary))),
+        ]),
+        contentPadding: const EdgeInsets.fromLTRB(22, 12, 22, 10),
+      ),
+    );
+    if (!mounted) return;
+    if (save == null) {
+      _asking = false;
+      return;
+    }
+    final ok = await _progress.finish(place, save: save);
+    if (!mounted) return;
+    _asking = false;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Couldn’t update your reading progress. Please try again.')));
+      return;
+    }
+    _dirty = false;
+    if (exit) {
+      _close();
+    } else if (_activeAyah != null && _activeAyah != place.ayah) {
+      _viewport.currentState?.follow(_activeAyah!);
+      _moved();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _askToSave(exit: true);
+      },
+      child: _reader(context),
+    );
+  }
+
+  Widget _reader(BuildContext context) {
     final tajweedOn = SurahSettingsService.instance.tajweedEnabled;
     final fontSize = SurahSettingsService.instance.arabicFontSize;
-
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
+        leading: CloseButton(onPressed: () => _askToSave(exit: true)),
         centerTitle: true,
-        backgroundColor: AppColors.richBlack,
-        surfaceTintColor: AppColors.richBlack,
+        backgroundColor:
+            previewAppStyle ? Colors.transparent : AppColors.richBlack,
+        surfaceTintColor:
+            previewAppStyle ? Colors.transparent : AppColors.richBlack,
         elevation: 0,
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -292,6 +473,11 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
           }
 
           if (snapshot.hasError) {
+            // A pending save decision is still available when offline.
+            if (_recovery != null && !_loaded) {
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) => _onReaderReady());
+            }
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.xl),
@@ -322,8 +508,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                     OutlinedButton.icon(
                       onPressed: () {
                         setState(() {
-                          _versesFuture = QuranApiService.instance
-                              .getVersesByChapter(widget.surahId);
+                          _versesFuture = _loadVerses();
                         });
                       },
                       icon: const Icon(Icons.refresh,
@@ -341,98 +526,51 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
           }
 
           final verses = snapshot.data!;
-          return StreamBuilder<int?>(
-            stream: QuranAudioService.instance.player.currentIndexStream,
-            builder: (context, idxSnap) {
-              final activeIndex = idxSnap.data;
-              final svcSurah = QuranAudioService.instance.currentSurahId;
-              final activeVerseNum = (svcSurah == widget.surahId &&
-                      activeIndex != null)
-                  ? QuranAudioService.instance.verseNumberForIndex(activeIndex)
-                  : null;
-
-              if (activeVerseNum != null) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) _autoScrollToVerse(activeVerseNum);
-                });
-              }
-
-              return Stack(
-                children: [
-                  _buildVerseList(
-                    context,
-                    verses,
-                    activeVerseNum,
-                    tajweedOn,
-                    fontSize,
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _PlaybackBar(
-                      surahId: widget.surahId,
-                      reciterName: _selectedReciterName,
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
+          if (!_loaded) {
+            WidgetsBinding.instance
+                .addPostFrameCallback((_) => _onReaderReady());
+          }
+          return Stack(children: [
+            ReadingViewport(
+              key: _viewport,
+              count: verses.length,
+              initial: widget.launch?.place,
+              onScrolled: _moved,
+              builder: (context, index) {
+                if (index == 0) {
+                  return widget.surahId == 9
+                      ? const SizedBox.shrink()
+                      : _buildBismillahHeader(context);
+                }
+                final verse = verses[index - 1];
+                return _buildVerseCard(
+                  context,
+                  verse,
+                  index - 1,
+                  _expandedVerses.contains(verse.verseNumber),
+                  _activeAyah == verse.verseNumber,
+                  _activeRepeatVerseIndex == index - 1,
+                  tajweedOn,
+                  fontSize,
+                );
+              },
+            ),
+            Positioned(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: RecitationBar(
+                  readerSurahId: widget.surahId,
+                  onShowAyah: (ayah) => _viewport.currentState?.follow(ayah),
+                ),
+              ),
+            ),
+          ]);
         },
       ),
-    );
-  }
-
-  Widget _buildVerseList(
-    BuildContext context,
-    List<QuranVerse> verses,
-    int? activeVerseNumber,
-    bool tajweedOn,
-    double fontSize,
-  ) {
-    return ListView.builder(
-      controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        120,
-      ),
-      itemCount: verses.length + 1, // +1 for Bismillah header
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          if (widget.surahId == 9) {
-            return const SizedBox.shrink();
-          }
-          return _buildBismillahHeader(context);
-        }
-
-        final verse = verses[index - 1];
-        final verseIndex = index - 1;
-        final isExpanded = _expandedVerses.contains(verse.verseNumber);
-        final isActive = activeVerseNumber == verse.verseNumber;
-        final isRepeatActive = _activeRepeatVerseIndex == verseIndex;
-
-        final key = _verseKeys.putIfAbsent(
-          verse.verseNumber,
-          () => GlobalKey(),
-        );
-
-        return Container(
-          key: key,
-          child: _buildVerseCard(
-            context,
-            verse,
-            verseIndex,
-            isExpanded,
-            isActive,
-            isRepeatActive,
-            tajweedOn,
-            fontSize,
-          ),
-        );
-      },
     );
   }
 
@@ -563,25 +701,32 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: isActive
-              ? AppColors.metallicGold.withValues(alpha: 0.06)
-              : AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: isActive ? AppColors.metallicGold : AppColors.glassBorder,
-            width: isActive ? 1.5 : 0.5,
-          ),
-          boxShadow: isActive
-              ? [
-                  BoxShadow(
-                    color: AppColors.metallicGold.withValues(alpha: 0.15),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card.copyWith(
+                color: isActive ? const Color(0xFFFFF8DD) : Colors.white,
+                border: isActive
+                    ? Border.all(color: AppColors.metallicGold, width: 1.5)
+                    : null)
+            : BoxDecoration(
+                color: isActive
+                    ? AppColors.metallicGold.withValues(alpha: 0.06)
+                    : AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color:
+                      isActive ? AppColors.metallicGold : AppColors.glassBorder,
+                  width: isActive ? 1.5 : 0.5,
+                ),
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: AppColors.metallicGold.withValues(alpha: 0.15),
+                          blurRadius: 18,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -684,6 +829,7 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
               InkWell(
                 onTap: () {
                   setState(() {
+                    _moved();
                     if (isExpanded) {
                       _expandedVerses.remove(verse.verseNumber);
                     } else {
@@ -714,14 +860,15 @@ class _SurahReaderScreenState extends State<SurahReaderScreen> {
                         size: 18,
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      Text(
+                      Flexible(
+                          child: Text(
                         isExpanded
                             ? 'Hide Word-by-Word'
                             : 'Word-by-Word Translation',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppColors.softGold,
                             ),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -957,194 +1104,6 @@ class _RepeatCycleButton extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Bottom-of-screen mini player. Only visible when audio is loaded for this
-/// surah. Shows reciter + current verse + play/pause + close.
-class _PlaybackBar extends StatelessWidget {
-  final int surahId;
-  final String? reciterName;
-
-  const _PlaybackBar({required this.surahId, required this.reciterName});
-
-  @override
-  Widget build(BuildContext context) {
-    final svc = QuranAudioService.instance;
-    return StreamBuilder<PlayerState>(
-      stream: svc.player.playerStateStream,
-      builder: (context, snap) {
-        final state = snap.data;
-        final isThisSurah = svc.currentSurahId == surahId;
-        final processing = state?.processingState ?? ProcessingState.idle;
-        final hasAudio = isThisSurah && processing != ProcessingState.idle;
-
-        if (!hasAudio) return const SizedBox.shrink();
-
-        final isPlaying = state?.playing ?? false;
-        final isLoading = processing == ProcessingState.loading ||
-            processing == ProcessingState.buffering;
-
-        return StreamBuilder<int?>(
-          stream: svc.player.currentIndexStream,
-          builder: (context, idxSnap) {
-            final idx = idxSnap.data;
-            final verseNum = (idx != null) ? svc.verseNumberForIndex(idx) : null;
-
-            return SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  0,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.deepCharcoal,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(
-                      color: AppColors.metallicGold.withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.metallicGold.withValues(alpha: 0.18),
-                        blurRadius: 24,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppColors.metallicGold.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.graphic_eq_rounded,
-                          color: AppColors.metallicGold,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              reciterName ?? 'Reciter',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              verseNum != null
-                                  ? 'Verse $surahId:$verseNum'
-                                  : 'Surah $surahId',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: AppColors.metallicGold,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Previous verse',
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          svc.player.seekToPrevious();
-                        },
-                        icon: const Icon(
-                          Icons.skip_previous_rounded,
-                          color: AppColors.heroBlack,
-                          size: 28,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          if (isPlaying) {
-                            svc.pause();
-                          } else {
-                            svc.resume();
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: const BoxDecoration(
-                            color: AppColors.metallicGold,
-                            shape: BoxShape.circle,
-                          ),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    color: AppColors.heroBlack,
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Icon(
-                                  isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  color: AppColors.heroBlack,
-                                  size: 26,
-                                ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Next verse',
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          svc.player.seekToNext();
-                        },
-                        icon: const Icon(
-                          Icons.skip_next_rounded,
-                          color: AppColors.heroBlack,
-                          size: 28,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Stop',
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          svc.stop();
-                        },
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: AppColors.textTertiary,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 }

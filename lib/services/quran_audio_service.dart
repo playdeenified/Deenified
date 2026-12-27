@@ -1,67 +1,122 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'quran_api_service.dart';
 
-/// Singleton audio service for Quran surah recitation.
-///
-/// Wraps an [AudioPlayer] with a queue of per-verse MP3s pulled from
-/// quran.com. Exposes streams the UI can listen to for
-/// "current verse" highlighting and persists the user's reciter choice.
+/// Read from the actual source, including when a remote control skips an ayah
+/// or a single-item repeat queue has an index of zero.
+typedef Recitation = ({
+  int surahId,
+  String name,
+  int ayah,
+  String reciter,
+  bool playing,
+  bool started,
+  bool hasNext,
+  bool hasPrevious,
+});
+
 class QuranAudioService {
   QuranAudioService._() {
-    // If a single verse fails to load (CDN 404, transient network blip),
-    // just_audio surfaces it through playbackEventStream.onError and the
-    // player stalls. We auto-advance to the next verse so the queue keeps
-    // moving instead of going silent for the rest of the surah.
-    player.playbackEventStream.listen(
-      (_) {},
-      onError: (Object _, StackTrace __) async {
-        final next = player.nextIndex;
-        if (next == null) return;
-        try {
-          await player.seekToNext();
-          await player.play();
-        } catch (_) {
-          // best-effort — if even seekToNext fails, give up silently
-        }
-      },
-    );
+    _sequence = player.sequenceStateStream.listen((_) => _publish());
+    _state = player.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.completed) {
+        unawaited(_finished());
+      } else {
+        _publish();
+      }
+    });
+    _errors = player.errorStream.listen((_) {
+      // Never let an error in a preload or an old request restart playback.
+      if (!player.playing || _stopping) return;
+      if (player.hasNext) {
+        unawaited(player.seekToNext().catchError((Object _) => stop()));
+      } else {
+        unawaited(stop());
+      }
+    });
   }
   static final instance = QuranAudioService._();
-
   static const _kReciterKey = 'quran_audio_reciter_id';
+  static const defaultReciterId = 7;
+  static const artworkAsset = 'assets/icons/Deenified_Icon.png';
 
-  /// Mishary Rashid al-`Afasy — the de facto default on Quran.com / Quran app.
-  static const int defaultReciterId = 7;
+  final player = AudioPlayer();
+  late final StreamSubscription<SequenceState> _sequence;
+  late final StreamSubscription<PlayerState> _state;
+  late final StreamSubscription<PlayerException> _errors;
+  final _nowPlaying = ValueNotifier<Recitation?>(null);
+  ValueListenable<Recitation?> get nowPlaying => _nowPlaying;
 
-  final AudioPlayer player = AudioPlayer();
-
+  int _operation = 0;
+  bool _stopping = false;
+  bool _started = false;
+  int _repeatsRemaining = 0;
   int? _currentSurahId;
-  int? get currentSurahId => _currentSurahId;
-
-  int _loadedForReciterId = -1;
+  int? _reciterId;
   bool _queueLoaded = false;
-
   List<VerseAudio> _verses = [];
-  List<VerseAudio> get verses => _verses;
+  String _reciter = 'Reciter';
+  final _names = <int, String>{};
+  late final Future<Uri?> _artwork = _prepareArtwork();
 
-  String _currentReciterName = 'Reciter';
-  String _currentSurahName = 'Surah';
-
-  /// Optional surah display name set by the screen before playback so the
-  /// lock-screen notification can show "Al-Fatihah" instead of "Surah 1".
-  void setSurahDisplayName(String name) {
-    _currentSurahName = name;
+  void _publish() {
+    final item = player.sequenceState.currentSource?.tag;
+    if (_stopping ||
+        item is! MediaItem ||
+        player.processingState == ProcessingState.idle ||
+        player.processingState == ProcessingState.completed) {
+      _nowPlaying.value = null;
+      return;
+    }
+    if (player.playing) _started = true;
+    _nowPlaying.value = (
+      surahId: item.extras!['surah'] as int,
+      name: item.album!,
+      ayah: item.extras!['ayah'] as int,
+      reciter: item.artist!,
+      playing: player.playing,
+      started: _started,
+      hasNext: player.sequence.length > 1 && player.hasNext,
+      hasPrevious: player.sequence.length > 1 && player.hasPrevious,
+    );
   }
 
-  StreamSubscription<int?>? _stopAfterSub;
-  StreamSubscription<PlayerState>? _repeatSub;
-  int _repeatCount = 0;
-  int _repeatTarget = 0;
+  Future<void> _finished() async {
+    if (_stopping || player.processingState != ProcessingState.completed) {
+      return;
+    }
+    if (_repeatsRemaining > 0) {
+      _repeatsRemaining--;
+      final operation = _operation;
+      await player.seek(Duration.zero);
+      if (operation == _operation && player.playing) await player.play();
+    } else {
+      await stop();
+    }
+  }
+
+  // audio_service passes file artwork to Apple's MPNowPlayingInfoCenter.
+  Future<Uri?> _prepareArtwork() async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/deenified-recitation.png');
+      final data = await rootBundle.load(artworkAsset);
+      await file.writeAsBytes(Uint8List.sublistView(data));
+      return file.uri;
+    } catch (_) {
+      // Artwork is optional, even if the cache is unavailable.
+      return null;
+    }
+  }
 
   Future<int> getSelectedReciterId() async {
     final prefs = await SharedPreferences.getInstance();
@@ -72,182 +127,166 @@ class QuranAudioService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kReciterKey, id);
     await stop();
-    _queueLoaded = false;
     _verses = [];
-    _loadedForReciterId = -1;
+    _reciterId = null;
     _currentSurahId = null;
   }
 
-  /// Load the full surah as a concatenated queue (one audio source per ayah).
-  /// Cheap if already loaded for the same surah+reciter.
-  Future<void> _ensureQueueLoaded(int surahId) async {
-    final reciterId = await getSelectedReciterId();
-    if (_queueLoaded &&
-        _currentSurahId == surahId &&
-        _loadedForReciterId == reciterId) {
-      return;
-    }
-    _verses = await QuranApiService.instance.getVerseAudios(reciterId, surahId);
-    _currentSurahId = surahId;
-    _loadedForReciterId = reciterId;
-    await _refreshReciterName(reciterId);
-    final sources = _verses
-        .map<AudioSource>(
-          (v) => AudioSource.uri(
-            Uri.parse(v.audioUrl),
-            tag: MediaItem(
-              id: '${reciterId}_${v.verseKey}',
-              album: _currentSurahName,
-              title: 'Verse ${v.verseNumber}',
-              artist: _currentReciterName,
-            ),
-          ),
-        )
-        .toList();
-    await player.setAudioSources(sources);
-    _queueLoaded = true;
-  }
-
-  Future<void> _refreshReciterName(int reciterId) async {
+  Future<String> _reciterName(int id) async {
     try {
       final reciters = await QuranApiService.instance.getReciters();
-      final match = reciters.firstWhere(
-        (r) => r.id == reciterId,
-        orElse: () => Reciter(id: reciterId, reciterName: 'Reciter $reciterId'),
-      );
-      _currentReciterName = match.reciterName;
+      return reciters.firstWhere((r) => r.id == id).reciterName;
     } catch (_) {
-      _currentReciterName = 'Reciter';
+      return id == defaultReciterId ? 'Mishari Rashid al-Afasy' : 'Reciter $id';
     }
   }
 
-  /// Pre-load the full audio queue for a surah WITHOUT starting playback.
-  ///
-  /// Called from `SurahReaderScreen.initState` so that by the time the user
-  /// taps play, the verse-list fetch + `setAudioSources` round-trip is
-  /// already done and just_audio has begun buffering the first MP3. Result:
-  /// playback starts the moment they tap, instead of after a 1–3 s round-trip
-  /// to api.quran.com. No-op if already loaded for this surah+reciter, and
-  /// silently swallows errors (real errors surface on the actual play call).
-  Future<void> warmUp(int surahId) async {
-    try {
-      await _ensureQueueLoaded(surahId);
-    } catch (_) {
-      // Best-effort prefetch — don't disturb the UI if it fails.
+  Future<bool> _loadVerses(int surah, int operation) async {
+    final id = await getSelectedReciterId();
+    if (operation != _operation) return false;
+    if (_currentSurahId == surah && _reciterId == id && _verses.isNotEmpty) {
+      return true;
     }
+    final (verses, reciter) = await (
+      QuranApiService.instance.getVerseAudios(id, surah),
+      _reciterName(id),
+    ).wait;
+    if (operation != _operation) return false;
+    if (verses.isEmpty) throw StateError('No audio for this surah');
+    _queueLoaded = false;
+    _verses = verses;
+    _currentSurahId = surah;
+    _reciterId = id;
+    _reciter = reciter;
+    return true;
   }
 
-  /// Load just the verse list (without setting up the queue) — used by
-  /// [repeatVerse] which sets a single-source URL instead.
-  Future<void> _ensureVerseList(int surahId) async {
-    final reciterId = await getSelectedReciterId();
-    if (_currentSurahId == surahId &&
-        _loadedForReciterId == reciterId &&
-        _verses.isNotEmpty) {
-      return;
-    }
-    _verses = await QuranApiService.instance.getVerseAudios(reciterId, surahId);
-    _currentSurahId = surahId;
-    _loadedForReciterId = reciterId;
-    await _refreshReciterName(reciterId);
-  }
-
-  /// Play the entire surah from verse 1.
-  Future<void> playSurah(int surahId) async {
-    await _cancelExtras();
-    await _ensureQueueLoaded(surahId);
-    await player.setLoopMode(LoopMode.off);
-    await player.seek(Duration.zero, index: 0);
-    await player.play();
-  }
-
-  /// Play from a specific verse and continue through the rest of the surah.
-  Future<void> playFromVerse(int surahId, int verseIndex) async {
-    await _cancelExtras();
-    await _ensureQueueLoaded(surahId);
-    await player.setLoopMode(LoopMode.off);
-    await player.seek(Duration.zero, index: verseIndex);
-    await player.play();
-  }
-
-  /// Play exactly one verse, then stop.
-  Future<void> playOneVerse(int surahId, int verseIndex) async {
-    await repeatVerse(surahId, verseIndex, 1);
-  }
-
-  /// Repeat a single verse [times] times. Pass -1 for infinite repeat.
-  Future<void> repeatVerse(int surahId, int verseIndex, int times) async {
-    await _cancelExtras();
-    await _ensureVerseList(surahId);
-    if (verseIndex < 0 || verseIndex >= _verses.length) return;
-
-    final v = _verses[verseIndex];
-    final reciterId = _loadedForReciterId;
-    final source = AudioSource.uri(
-      Uri.parse(v.audioUrl),
+  AudioSource _source(VerseAudio verse, Uri? art, {bool loop = false}) {
+    final surah = _currentSurahId!;
+    final name = _names[surah] ?? 'Surah $surah';
+    final ayah = verse.verseNumber;
+    return AudioSource.uri(
+      Uri.parse(verse.audioUrl),
       tag: MediaItem(
-        id: '${reciterId}_${v.verseKey}_loop',
-        album: _currentSurahName,
-        title: times < 0
-            ? 'Verse ${v.verseNumber} · Loop'
-            : 'Verse ${v.verseNumber}',
-        artist: _currentReciterName,
+        id: '${_reciterId}_${verse.verseKey}${loop ? "_loop" : ""}',
+        extras: {'surah': surah, 'ayah': ayah},
+        album: name,
+        title: '$name · Ayah $ayah${loop ? " · Loop" : ""}',
+        artist: _reciter,
+        artUri: art,
       ),
     );
-    await player.setAudioSource(source);
-    // We've switched to a single-source player; mark the queue as stale.
-    _queueLoaded = false;
+  }
 
-    if (times < 0) {
-      await player.setLoopMode(LoopMode.one);
-    } else if (times == 1) {
-      await player.setLoopMode(LoopMode.off);
-    } else {
-      await player.setLoopMode(LoopMode.off);
-      _repeatCount = 1;
-      _repeatTarget = times;
-      _repeatSub = player.playerStateStream.listen((state) async {
-        if (state.processingState == ProcessingState.completed) {
-          if (_repeatCount < _repeatTarget) {
-            _repeatCount++;
-            await player.seek(Duration.zero);
-            await player.play();
-          } else {
-            await _cancelExtras();
-          }
-        }
-      });
+  Future<bool> _loadQueue(int surah, int operation) async {
+    if (!await _loadVerses(surah, operation)) return false;
+    if (_queueLoaded) return true;
+    final art = await _artwork;
+    if (operation != _operation) return false;
+    await player.setAudioSources([for (final v in _verses) _source(v, art)]);
+    if (operation != _operation) return false;
+    _queueLoaded = true;
+    return true;
+  }
+
+  /// A paused recitation is still in use. Opening another chapter must not
+  /// replace it or seek away from the listener's exact position.
+  Future<void> warmUp(int surahId, {int? fromAyah, String? name}) async {
+    if (name != null) _names[surahId] = name;
+    if (_started || player.playing) return;
+    final operation = ++_operation;
+    _stopping = false;
+    try {
+      if (!await _loadQueue(surahId, operation)) return;
+      if (fromAyah != null && !player.playing && !_started) {
+        final index = _verses.indexWhere((v) => v.verseNumber == fromAyah);
+        if (index >= 0) await player.seek(Duration.zero, index: index);
+      }
+    } catch (_) {
+      // A tap on Play will retry a failed preload.
     }
-    await player.play();
   }
 
-  /// Resolve a current playback `index` back to a verse number for UI.
-  int? verseNumberForIndex(int index) {
-    if (index < 0 || index >= _verses.length) return null;
-    return _verses[index].verseNumber;
+  Future<void> playSurah(int surahId) => playFromVerse(surahId, 0);
+
+  Future<void> playFromVerse(int surahId, int verseIndex) =>
+      _play(surahId, verseIndex);
+
+  Future<void> repeatVerse(int surahId, int verseIndex, int times) =>
+      _play(surahId, verseIndex, repeats: times);
+
+  Future<void> _play(int surah, int index, {int? repeats}) async {
+    final operation = ++_operation;
+    _stopping = false;
+    _repeatsRemaining = 0;
+    try {
+      if (player.loopMode != LoopMode.off) {
+        await player.setLoopMode(LoopMode.off);
+      }
+      if (repeats == null) {
+        if (!await _loadQueue(surah, operation)) return;
+        await player.seek(Duration.zero, index: index);
+      } else {
+        if (!await _loadVerses(surah, operation)) return;
+        final art = await _artwork;
+        if (operation != _operation) return;
+        _queueLoaded = false;
+        await player
+            .setAudioSource(_source(_verses[index], art, loop: repeats < 0));
+        if (operation != _operation) return;
+        if (repeats < 0) {
+          await player.setLoopMode(LoopMode.one);
+        } else {
+          _repeatsRemaining = repeats - 1;
+        }
+      }
+      if (operation == _operation) await player.play();
+    } catch (_) {
+      if (operation == _operation) rethrow;
+    }
   }
+
+  int? playingAyah(int surahId) {
+    final current = _nowPlaying.value;
+    return current != null && current.surahId == surahId && current.playing
+        ? current.ayah
+        : null;
+  }
+
+  Stream<int?> playingAyahs(int surahId) => Stream<int?>.multi((events) {
+        void emit() => events.add(playingAyah(surahId));
+        _nowPlaying.addListener(emit);
+        emit();
+        events.onCancel = () => _nowPlaying.removeListener(emit);
+      }).distinct();
 
   Future<void> pause() => player.pause();
   Future<void> resume() => player.play();
+  Future<void> next() => player.seekToNext();
+  Future<void> previous() => player.seekToPrevious();
 
   Future<void> stop() async {
-    await _cancelExtras();
+    final operation = ++_operation;
+    _stopping = true;
+    _started = false;
+    _repeatsRemaining = 0;
+    _queueLoaded = false;
+    _nowPlaying.value = null;
     await player.stop();
-  }
-
-  Future<void> _cancelExtras() async {
-    await _stopAfterSub?.cancel();
-    _stopAfterSub = null;
-    await _repeatSub?.cancel();
-    _repeatSub = null;
-    if (player.loopMode != LoopMode.off) {
-      await player.setLoopMode(LoopMode.off);
-    }
+    if (operation != _operation) return;
+    if (player.loopMode != LoopMode.off) await player.setLoopMode(LoopMode.off);
+    final session = await AudioSession.instance;
+    if (operation != _operation) return;
+    await session.setActive(false,
+        avAudioSessionSetActiveOptions:
+            AVAudioSessionSetActiveOptions.notifyOthersOnDeactivation);
   }
 
   void dispose() {
-    _stopAfterSub?.cancel();
-    _repeatSub?.cancel();
+    _sequence.cancel();
+    _state.cancel();
+    _errors.cancel();
+    _nowPlaying.dispose();
     player.dispose();
   }
 }

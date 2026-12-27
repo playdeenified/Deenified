@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- audio_service 0.18.18 attaches a MediaStyle and MediaSession token to
+         every playback notification. Media-session notifications are exempt:
+         https://developer.android.com/develop/ui/views/notifications/notification-permission#media-sessions
+         Only ignore this dependency's specific report; other notification
+         permission findings remain enabled. Revisit if this service starts
+         emitting notifications unrelated to media playback. -->
+    <issue id="NotificationPermission">
+        <ignore regexp=".*usage from com\.ryanheise\.audioservice\.AudioService.*" />
+    </issue>
+</lint>

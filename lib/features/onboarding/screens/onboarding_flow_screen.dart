@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_router.dart';
 
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_ui.dart';
 
 // Screens
 import 'hero_screen.dart';
@@ -17,6 +17,8 @@ import 'learning_style_screen.dart';
 import 'practice_time_screen.dart';
 import 'commitment_screen.dart';
 import 'referral_source_screen.dart';
+import 'impostor_preview_screen.dart';
+import 'impostor_rules_screen.dart';
 import 'referral_influencer_screen.dart';
 import 'social_proof_screen.dart';
 import 'loading_screen.dart';
@@ -50,14 +52,16 @@ class OnboardingFlowScreen extends ConsumerWidget {
     PracticeTimeScreen(), // 6  practice_time
     CommitmentScreen(), // 7  commitment_level
     ReferralSourceScreen(), // 8  referral_source (randomized)
-    ReferralInfluencerScreen(), // 9  referral_influencer
-    SocialProofScreen(), // 10 testimonials, 4.9
-    LoadingScreen(stepIndex: 11), // 11 "Building your plan..."
-    PlanCompleteScreen(), // 12 celebration
-    RatingsScreen(), // 13 in-app rating
-    PlanRevealScreen(), // 14 reflects their answers
-    PaywallScreen(), // 15 HARD paywall
-    SignupFormScreen(), // 16 account creation
+    ImpostorPreviewScreen(), // 9  playable example
+    ImpostorRulesScreen(), // 10 how to play
+    ReferralInfluencerScreen(), // 11 referral_influencer
+    SocialProofScreen(), // 12 testimonials, 4.9
+    LoadingScreen(stepIndex: planLoadingStep), // 13 "Building your plan..."
+    PlanCompleteScreen(), // 14 celebration
+    RatingsScreen(), // 15 in-app rating
+    PlanRevealScreen(), // 16 reflects their answers
+    PaywallScreen(), // 17 HARD paywall
+    SignupFormScreen(), // 18 account creation
   ];
 
   void _handleBack(WidgetRef ref, BuildContext context) {
@@ -81,113 +85,15 @@ class OnboardingFlowScreen extends ConsumerWidget {
       }
     });
 
-    // Paywall + signup get the full-bleed dark surface; everything else
-    // sits on the rounded white card with the progress bar on top.
-    final hideProgressBar = step >= 15;
+    assert(_steps.length == totalOnboardingSteps);
+    final hideProgressBar = step >= paywallStepIndex;
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            if (!hideProgressBar)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  AppSpacing.xs,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => _handleBack(ref, context),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                          color: AppColors.deepCharcoal,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.arrow_back,
-                          size: 18,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                        child: LinearProgressIndicator(
-                          value: (step + 1) / totalOnboardingSteps,
-                          backgroundColor:
-                              AppColors.metallicGold.withValues(alpha: 0.18),
-                          color: AppColors.metallicGold,
-                          minHeight: 6,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            Expanded(
-              child: Container(
-                margin: EdgeInsets.fromLTRB(
-                  hideProgressBar ? 0 : AppSpacing.md,
-                  hideProgressBar ? 0 : AppSpacing.xs,
-                  hideProgressBar ? 0 : AppSpacing.md,
-                  0,
-                ),
-                decoration: BoxDecoration(
-                  color: hideProgressBar
-                      ? AppColors.richBlack
-                      : AppColors.deepCharcoal,
-                  borderRadius: hideProgressBar
-                      ? BorderRadius.zero
-                      : const BorderRadius.only(
-                          topLeft: Radius.circular(32),
-                          topRight: Radius.circular(32),
-                        ),
-                  boxShadow: hideProgressBar
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 20,
-                            offset: const Offset(0, -2),
-                          ),
-                        ],
-                ),
-                child: ClipRRect(
-                  borderRadius: hideProgressBar
-                      ? BorderRadius.zero
-                      : const BorderRadius.only(
-                          topLeft: Radius.circular(32),
-                          topRight: Radius.circular(32),
-                        ),
-                  // Only the current step is mounted. A fade keyed by step
-                  // gives a smooth transition without any background timers
-                  // or page-controller desync.
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 320),
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
-                    child: KeyedSubtree(
-                      key: ValueKey<int>(step),
-                      child: _steps[step],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return OnboardingFrame(
+      step: step,
+      total: totalOnboardingSteps,
+      showProgress: !hideProgressBar,
+      onBack: () => _handleBack(ref, context),
+      child: _steps[step],
     );
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
+import '../../../shared/widgets/recitation_bar.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../providers/providers.dart';
 
@@ -15,12 +17,18 @@ class SurahDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final surahAsync = ref.watch(surahProvider(surahId));
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
-      body: surahAsync.when(
-        data: (surah) => _buildContent(context, ref, surah),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+    return AppPage(
+      body: Column(
+        children: [
+          Expanded(
+            child: surahAsync.when(
+              data: (surah) => _buildContent(context, ref, surah),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+            ),
+          ),
+          const RecitationBar(standalone: true),
+        ],
       ),
     );
   }
@@ -37,8 +45,10 @@ class SurahDetailScreen extends ConsumerWidget {
         SliverAppBar(
           expandedHeight: 260,
           pinned: true,
-          backgroundColor: AppColors.richBlack,
-          surfaceTintColor: AppColors.richBlack,
+          backgroundColor:
+              previewAppStyle ? Colors.transparent : AppColors.richBlack,
+          surfaceTintColor:
+              previewAppStyle ? Colors.transparent : AppColors.richBlack,
           elevation: 0,
           leading: Padding(
             padding: const EdgeInsets.all(AppSpacing.sm),
@@ -81,11 +91,10 @@ class SurahDetailScreen extends ConsumerWidget {
                   children: [
                     Text(
                       surah['name_arabic'] ?? '',
-                      style:
-                          Theme.of(context).textTheme.displaySmall?.copyWith(
-                                fontFamily: 'Amiri',
-                                color: AppColors.metallicGold,
-                              ),
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                            fontFamily: 'Amiri',
+                            color: AppColors.metallicGold,
+                          ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(

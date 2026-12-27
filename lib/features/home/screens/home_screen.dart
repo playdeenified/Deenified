@@ -4,24 +4,55 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../core/constants/daily_verses.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
+import '../../../providers/reading_progress.dart';
+import '../../../providers/reader_audio_provider.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../impostor/impostor_banner.dart';
 
 /// Redesigned home screen — Cream & Gold theme.
 /// Mirrors the design reference: greeting row, "continue reading" hero card,
 /// streak + today stats, verse of the day, surah list.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(userProfileProvider);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recoverReading());
+  }
+
+  Future<void> _recoverReading() async {
+    if (!mounted) return;
+    final progress = ref.read(readingProgressProvider);
+    await progress.ready;
+    if (!mounted ||
+        progress != ref.read(readingProgressProvider) ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    final draft = progress.takeRecovery();
+    if (draft != null) {
+      context.push('/surah/${draft.surahId}/read',
+          extra: ReaderLaunch(draft, recover: true));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final firstName = ref.watch(homeFirstNameProvider);
+    final lastName = ref.watch(userProfileProvider).valueOrNull?['last_name'];
     final surahsAsync = ref.watch(surahsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
@@ -33,11 +64,20 @@ class HomeScreen extends ConsumerWidget {
                 AppSpacing.lg,
                 AppSpacing.md,
               ),
-              sliver: SliverToBoxAdapter(child: _TopBar(userAsync: userAsync)),
+              sliver: SliverToBoxAdapter(
+                  child: _TopBar(
+                      firstName: firstName,
+                      lastName: lastName is String ? lastName.trim() : '')),
             ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              sliver: const SliverToBoxAdapter(child: _ContinueReadingCard()),
+              sliver: SliverToBoxAdapter(
+                child: ValueListenableBuilder(
+                  valueListenable: ref.watch(readerAudioProvider).nowPlaying,
+                  builder: (_, current, __) =>
+                      _ContinueReadingCard(compact: current?.started == true),
+                ),
+              ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
             SliverPadding(
@@ -49,6 +89,11 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               sliver: const SliverToBoxAdapter(child: _VerseOfTheDayCard()),
             ),
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+              sliver: SliverToBoxAdapter(child: ImpostorBanner(compact: true)),
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -59,7 +104,9 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               sliver: _SurahList(surahsAsync: surahsAsync),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
+            ),
           ],
         ),
       ),
@@ -72,19 +119,13 @@ class HomeScreen extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.userAsync});
+  const _TopBar({required this.firstName, required this.lastName});
 
-  final AsyncValue<Map<String, dynamic>?> userAsync;
+  final String firstName;
+  final String lastName;
 
   @override
   Widget build(BuildContext context) {
-    final user = userAsync.valueOrNull;
-    final firstName = (user?['first_name'] as String?)?.trim().isNotEmpty == true
-        ? user!['first_name'] as String
-        : 'Friend';
-    final lastName = (user?['last_name'] as String?)?.trim().isNotEmpty == true
-        ? user!['last_name'] as String
-        : '';
     final initials = _initials(firstName, lastName);
 
     return Row(
@@ -123,30 +164,21 @@ class _TopBar extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "Assalamu 'Alaikum",
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                firstName,
-                style: GoogleFonts.outfit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  height: 1.1,
-                ),
-              ),
-            ],
+          child: Text(
+            firstName.isEmpty
+                ? 'Assalamu alaykum'
+                : 'Assalamu alaykum, $firstName',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+              height: 1.12,
+            ),
           ),
         ),
+        const SizedBox(width: AppSpacing.sm),
         _CircleIconButton(
           icon: Icons.search,
           onTap: () => context.push(AppRoutes.surahSearch),
@@ -156,8 +188,8 @@ class _TopBar extends StatelessWidget {
   }
 
   String _initials(String first, String last) {
-    final f = first.isNotEmpty ? first[0].toUpperCase() : '';
-    final l = last.isNotEmpty ? last[0].toUpperCase() : '';
+    final f = first.isNotEmpty ? first.characters.first.toUpperCase() : '';
+    final l = last.isNotEmpty ? last.characters.first.toUpperCase() : '';
     final result = '$f$l';
     return result.isEmpty ? '🌙' : result;
   }
@@ -197,21 +229,33 @@ class _CircleIconButton extends StatelessWidget {
 // Hero "continue reading" card
 // ---------------------------------------------------------------------------
 
-class _ContinueReadingCard extends StatelessWidget {
-  const _ContinueReadingCard();
+class _ContinueReadingCard extends ConsumerWidget {
+  const _ContinueReadingCard({required this.compact});
+
+  final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    // Real "last read" tracking isn't wired yet, so for now we show a
-    // "start here" CTA pointing at Al-Fatiha instead of faking progress.
-    const surahName = 'Al-Fatiha';
-    const surahArabic = 'سُورَةُ الفَاتِحَة';
-    const arabicNumeral = '١';
+  Widget build(BuildContext context, WidgetRef ref) {
+    final last = ref.watch(readingProgressProvider).last;
+    final place = last ?? const ReadingPlace(surahId: 1, name: 'Al-Fatiha');
+    final chapters = ref.watch(surahsProvider).valueOrNull;
+    final chapter =
+        chapters?.where((row) => row['id'] == place.surahId).firstOrNull;
+    final surahArabic = chapter?['name_arabic'] as String? ??
+        (place.surahId == 1 ? 'سُورَةُ الفَاتِحَة' : 'Surah ${place.surahId}');
+    final arabicNumeral = String.fromCharCodes(
+        place.surahId.toString().codeUnits.map((d) => d - 48 + 0x660));
+    final caption = last == null
+        ? 'Begin your journey with the Qur’an'
+        : place.ayah == null
+            ? 'Read this Surah from the beginning'
+            : 'Ayah ${place.ayah} · Continue where you left off';
 
     return GestureDetector(
-      onTap: () => context.push('/surah/1/read', extra: surahName),
+      onTap: () => context.push('/surah/${place.surahId}/read',
+          extra: ReaderLaunch(place)),
       child: Container(
-        height: 200,
+        constraints: BoxConstraints(minHeight: compact ? 158 : 200),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           gradient: const LinearGradient(
@@ -265,13 +309,12 @@ class _ContinueReadingCard extends StatelessWidget {
             // Foreground content — right padding leaves room for the
             // floating book button so text never runs under it.
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: compact ? AppSpacing.md : AppSpacing.lg,
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -285,23 +328,28 @@ class _ContinueReadingCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'START HERE',
+                      Flexible(
+                          child: Text(
+                        last == null
+                            ? 'START HERE'
+                            : place.ayah == null
+                                ? 'LAST SURAH'
+                                : 'CONTINUE READING',
                         style: GoogleFonts.outfit(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: AppColors.metallicGold,
                           letterSpacing: 2,
                         ),
-                      ),
+                      )),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Padding(
                     padding: const EdgeInsets.only(right: 64),
                     child: Text(
-                      surahName,
-                      maxLines: 1,
+                      place.name,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.outfit(
                         fontSize: 32,
@@ -325,12 +373,12 @@ class _ContinueReadingCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer(),
+                  SizedBox(height: compact ? 14 : 26),
                   // Tagline stops short of the book button.
                   Padding(
                     padding: const EdgeInsets.only(right: 72),
                     child: Text(
-                      'Tap to begin your journey through the Qur\'an',
+                      caption,
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         color: AppColors.textOnHeroMuted,
@@ -456,17 +504,19 @@ class _StatCard extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
       ),
-      decoration: BoxDecoration(
-        color: AppColors.deepCharcoal,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: previewAppStyle
+          ? AppPage.card
+          : BoxDecoration(
+              color: AppColors.deepCharcoal,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
       child: Row(
         children: [
           leading,
@@ -713,17 +763,19 @@ class _SurahCard extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
         child: Row(
           children: [
             _SurahNumberBadge(number: id),

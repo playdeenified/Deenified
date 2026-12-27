@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
+import '../../impostor/impostor_banner.dart';
 
 /// Trivia screen — topic-based quiz categories
 class PracticeScreen extends ConsumerWidget {
@@ -15,16 +17,14 @@ class PracticeScreen extends ConsumerWidget {
         'names_of_allah'),
     _Category('Prophets', 'Stories of the Prophets', Icons.people_alt_rounded,
         'prophets'),
-    _Category(
-        'Seerah', "The Prophet's Biography", Icons.auto_stories_rounded,
+    _Category('Seerah', "The Prophet's Biography", Icons.auto_stories_rounded,
         'seerah'),
     _Category('General', 'Mixed Topics', Icons.lightbulb_rounded, 'general'),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -45,7 +45,7 @@ class PracticeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Pick a topic and level up your knowledge',
+                      'Play with friends or pick a quiz topic',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: AppColors.textSecondary,
                           ),
@@ -55,6 +55,23 @@ class PracticeScreen extends ConsumerWidget {
               ),
             ),
 
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg, 4, AppSpacing.lg, AppSpacing.lg),
+              sliver: SliverToBoxAdapter(child: ImpostorBanner()),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg, 0, AppSpacing.lg, 12),
+                child: Text(
+                  'Quiz topics',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+            ),
             // Category rows
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -102,18 +119,20 @@ class _CategoryRow extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.glassBorder),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                border: Border.all(color: AppColors.glassBorder),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
         child: Row(
           children: [
             // Gold icon medallion

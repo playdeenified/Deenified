@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_ui.dart';
 
 class SocialProofScreen extends ConsumerWidget {
   const SocialProofScreen({super.key});
@@ -41,216 +40,52 @@ class SocialProofScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Column(
-          children: [
-            // Scrollable top section
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Column(
-                  children: [
-                    const SizedBox(height: AppSpacing.xl),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                      child: Text(
-                        'Join Thousands Already Learning',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: AppColors.metallicGold,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                    ),
-
-                    const SizedBox(height: AppSpacing.sm),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                      child: Text(
-                        'Here\'s what our community says',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                      ),
-                    ),
-
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Horizontal scrolling testimonials
-                    SizedBox(
-                      height: 220,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                        itemCount: _testimonials.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-                        itemBuilder: (context, index) {
-                          final testimonial = _testimonials[index];
-                          return SizedBox(
-                            width: MediaQuery.of(context).size.width * 0.75,
-                            child: _TestimonialCard(testimonial: testimonial),
-                          );
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: AppSpacing.xl),
-
-                    // Star rating summary
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ...List.generate(
-                            5,
-                            (index) => const Icon(
-                              Icons.star,
-                              size: 20,
-                              color: AppColors.metallicGold,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            '4.9 average',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Fixed bottom button area
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: PremiumButton(
-                text: 'JOIN THE COMMUNITY',
-                onPressed: () {
-                  ref.read(onboardingProvider.notifier).nextStep();
-                },
-              ),
-            ),
-
-            const SizedBox(height: AppSpacing.xl),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _TestimonialCard extends StatelessWidget {
-  final _Testimonial testimonial;
-
-  const _TestimonialCard({required this.testimonial});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.deepCharcoal,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.glassBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Quote icon
-          const Icon(
-            Icons.format_quote,
-            size: 32,
-            color: AppColors.metallicGold,
-          ),
-
-          const SizedBox(height: AppSpacing.sm),
-
-          // Quote text
-          Expanded(
-            child: Text(
-              testimonial.quote,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    fontStyle: FontStyle.italic,
-                    height: 1.5,
-                    color: AppColors.textPrimary,
-                  ),
-            ),
-          ),
-
-          const SizedBox(height: AppSpacing.sm),
-
-          // Divider
-          Container(
-            height: 1,
-            color: AppColors.glassBorder,
-          ),
-
-          const SizedBox(height: AppSpacing.sm),
-
-          // Author row
-          Row(
-            children: [
-              // Avatar
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: testimonial.color,
-                child: Text(
-                  testimonial.name[0],
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: AppSpacing.sm),
-
-              // Name & stars
-              Expanded(
-                child: Column(
+    return OnboardingPage(
+      footer: OnboardingButton('Join the community',
+          onPressed: () => ref.read(onboardingProvider.notifier).nextStep()),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const OnboardingTitle('Join Thousands Already Learning',
+            detail: 'Here\'s what our community says'),
+        const SizedBox(height: 20),
+        const OnboardingStars(),
+        const SizedBox(height: 6),
+        const Text('4.9 average',
+            style: TextStyle(
+                color: OnboardingPalette.ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 18)),
+        for (final entry in _testimonials) ...[
+          const SizedBox(height: 14),
+          OnboardingCard(
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      testimonial.name,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    Row(
-                      children: List.generate(
-                        testimonial.stars,
-                        (index) => const Icon(
-                          Icons.star,
-                          size: 14,
-                          color: AppColors.metallicGold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+                Row(children: [
+                  CircleAvatar(
+                      radius: 17,
+                      backgroundColor: entry.color.withValues(alpha: .16),
+                      child: Text(entry.name[0],
+                          style: const TextStyle(
+                              color: OnboardingPalette.ink,
+                              fontWeight: FontWeight.w800))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(entry.name,
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: OnboardingPalette.ink))),
+                  OnboardingStars(count: entry.stars, size: 16),
+                ]),
+                const SizedBox(height: 10),
+                Text(entry.quote,
+                    style: const TextStyle(
+                        color: OnboardingPalette.muted,
+                        fontSize: 15,
+                        height: 1.32)),
+              ])),
         ],
-      ),
+      ]),
     );
   }
 }

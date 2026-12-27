@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
+import '../../../core/constants/store_configuration.dart';
 import '../../../providers/providers.dart';
 import '../../../services/revenuecat_service.dart';
 import '../../../services/supabase_service.dart';
@@ -20,8 +23,7 @@ class ProfileScreen extends ConsumerWidget {
     final streak = ref.watch(currentStreakProvider);
     final longestStreak = ref.watch(longestStreakProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
         title: const Text('Profile'),
         centerTitle: true,
@@ -29,11 +31,11 @@ class ProfileScreen extends ConsumerWidget {
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.lg,
           AppSpacing.lg,
-          100, // Extra space to clear the bottom nav bar
+          MediaQuery.paddingOf(context).bottom + AppSpacing.md,
         ),
         children: [
           // Avatar + Name — depends on profile data
@@ -162,8 +164,19 @@ class ProfileScreen extends ConsumerWidget {
             icon: Icons.restore,
             title: 'Manage Subscription',
             subtitle: null,
-            onTap: () =>
-                _launchUrl('https://apps.apple.com/account/subscriptions'),
+            onTap: () async {
+              // Existing cross-platform customers must manage their original store.
+              String? managementUrl;
+              try {
+                managementUrl =
+                    (await RevenueCatService.instance.getCustomerInfo())
+                        .managementURL;
+              } catch (_) {
+                // Store account settings remain available while offline.
+              }
+              await _launchUrl(managementUrl ??
+                  subscriptionManagementUrl(defaultTargetPlatform));
+            },
           ),
           _buildMenuItem(
             context,
@@ -398,8 +411,7 @@ class _HelpSupportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
         title: const Text('Help & Support'),
         centerTitle: true,
@@ -459,11 +471,13 @@ class _HelpSupportPage extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: AppColors.deepCharcoal,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.glassBorder),
-            ),
+            decoration: previewAppStyle
+                ? AppPage.card
+                : BoxDecoration(
+                    color: AppColors.deepCharcoal,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(color: AppColors.glassBorder),
+                  ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -507,11 +521,13 @@ class _HelpSupportPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Container(
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.glassBorder),
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.glassBorder),
+              ),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,

@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import 'local_storekit.dart';
 import 'supabase_service.dart';
 
 /// Service for managing RevenueCat subscriptions
@@ -25,6 +26,7 @@ class RevenueCatService {
   /// Check if user has premium access
   Future<bool> hasPremiumAccess() async {
     try {
+      if (LocalStoreKit.enabled) return await LocalStoreKit.current() != null;
       final customerInfo = await getCustomerInfo();
       return customerInfo.entitlements.active.containsKey(premiumEntitlement);
     } catch (e) {
@@ -56,7 +58,6 @@ class RevenueCatService {
     try {
       final offerings = await Purchases.getOfferings();
       final current = offerings.current;
-
       // Debug logging for package resolution
       if (current != null) {
         developer.log(
@@ -119,6 +120,7 @@ class RevenueCatService {
 
   /// Login user to RevenueCat (links Supabase user ID)
   Future<LogInResult?> login(String userId) async {
+    if (LocalStoreKit.enabled) return null;
     try {
       final result = await Purchases.logIn(userId);
       developer.log(
@@ -138,6 +140,7 @@ class RevenueCatService {
 
   /// Logout user from RevenueCat
   Future<void> logout() async {
+    if (LocalStoreKit.enabled) return;
     try {
       await Purchases.logOut();
     } catch (e) {
@@ -159,6 +162,7 @@ class RevenueCatService {
   /// in sandbox latency), we leave Supabase untouched. Blindly writing
   /// 'expired' there would wrongly downgrade a paying customer.
   Future<void> syncSubscriptionToSupabase(CustomerInfo customerInfo) async {
+    if (LocalStoreKit.enabled) return;
     try {
       final active = customerInfo.entitlements.active[premiumEntitlement];
       final known = customerInfo.entitlements.all[premiumEntitlement];
@@ -200,6 +204,17 @@ class RevenueCatService {
 
   /// Get subscription status details
   Future<SubscriptionStatus> getSubscriptionStatus() async {
+    if (LocalStoreKit.enabled) {
+      final plan = await LocalStoreKit.current();
+      return SubscriptionStatus(
+        isActive: plan != null,
+        type: switch (plan) {
+          LocalStoreKit.yearly => SubscriptionType.yearly,
+          LocalStoreKit.monthly => SubscriptionType.monthly,
+          _ => SubscriptionType.none,
+        },
+      );
+    }
     final customerInfo = await getCustomerInfo();
     final premium = customerInfo.entitlements.active[premiumEntitlement];
 

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
 import '../../../shared/widgets/widgets.dart';
@@ -18,8 +19,7 @@ class SurahListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final surahsAsync = ref.watch(surahsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
@@ -39,7 +39,9 @@ class SurahListScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               sliver: _SurahSliverList(surahsAsync: surahsAsync),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
+            ),
           ],
         ),
       ),
@@ -186,10 +188,10 @@ class _SurahCard extends StatelessWidget {
     final juz = data['juz'] ?? data['juz_number'];
 
     final isMeccan = revelation.contains('mecc') || revelation.contains('makk');
-    final isMedinan = revelation.contains('medin') || revelation.contains('madin');
+    final isMedinan =
+        revelation.contains('medin') || revelation.contains('madin');
     final dotColor = isMeccan ? AppColors.metallicGold : AppColors.mintDeep;
-    final revelationLabel =
-        isMeccan ? 'Meccan' : (isMedinan ? 'Medinan' : '');
+    final revelationLabel = isMeccan ? 'Meccan' : (isMedinan ? 'Medinan' : '');
 
     return GestureDetector(
       onTap: () => context.push('/surah/$id', extra: name),
@@ -198,17 +200,19 @@ class _SurahCard extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
         child: Row(
           children: [
             SurahNumberBadge(number: id),

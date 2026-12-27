@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_ui.dart';
 
 /// Smooth, continuous loading screen used between onboarding phases.
 ///
@@ -21,9 +21,8 @@ class LoadingScreen extends ConsumerStatefulWidget {
 }
 
 class _LoadingScreenState extends ConsumerState<LoadingScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _progressController;
-  late final AnimationController _breatheController;
   bool _advanced = false;
   bool _started = false;
 
@@ -45,11 +44,6 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
       vsync: this,
       duration: const Duration(milliseconds: 3000),
     )..addListener(_handleTick);
-
-    _breatheController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
   }
 
   void _startIfActive() {
@@ -78,7 +72,6 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
     _progressController
       ..removeListener(_handleTick)
       ..dispose();
-    _breatheController.dispose();
     super.dispose();
   }
 
@@ -102,114 +95,53 @@ class _LoadingScreenState extends ConsumerState<LoadingScreen>
         final messageIndex = _messageIndex(progress);
         final percent = (progress * 100).round();
 
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Spacer(),
-
-              // Breathing halo behind the spinner
-              SizedBox(
-                width: 140,
-                height: 140,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedBuilder(
-                      animation: _breatheController,
-                      builder: (context, _) {
-                        final scale = 0.85 + (_breatheController.value * 0.20);
-                        final opacity =
-                            0.10 + (0.15 * (1 - _breatheController.value));
-                        return Transform.scale(
-                          scale: scale,
-                          child: Container(
-                            width: 140,
-                            height: 140,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  AppColors.metallicGold
-                                      .withValues(alpha: opacity),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(
-                      width: 92,
-                      height: 92,
-                      child: CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 5,
-                        backgroundColor: AppColors.metallicGold
-                            .withValues(alpha: 0.12),
-                        valueColor: const AlwaysStoppedAnimation(
-                          AppColors.metallicGold,
-                        ),
-                        strokeCap: StrokeCap.round,
-                      ),
-                    ),
-                    Text(
-                      '$percent%',
-                      style:
-                          Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: AppColors.metallicGold,
-                                fontWeight: FontWeight.w700,
-                              ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.xxl),
-
-              // Smooth cross-fade between messages
-              SizedBox(
-                height: 60,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 420),
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeIn,
-                  transitionBuilder: (child, animation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, 0.25),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: Padding(
-                    key: ValueKey<int>(messageIndex),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    child: Text(
-                      _messages[messageIndex],
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                            height: 1.3,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-
-              const Spacer(),
-            ],
-          ),
-        );
+        return OnboardingPage(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Stack(alignment: Alignment.center, children: [
+            SizedBox.square(
+                dimension: 110,
+                child: CircularProgressIndicator(
+                    value: progress,
+                    strokeCap: StrokeCap.round,
+                    strokeWidth: 9,
+                    backgroundColor: Colors.white,
+                    color: OnboardingPalette.honey)),
+            Text('$percent%',
+                style: const TextStyle(
+                    color: OnboardingPalette.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 25)),
+          ]),
+          const SizedBox(height: 26),
+          OnboardingTitle(_messages.first),
+          const SizedBox(height: 26),
+          OnboardingCard(
+              child: Column(children: [
+            for (var i = 1; i < _messages.length; i++)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(children: [
+                    Icon(
+                        i <= messageIndex
+                            ? Icons.check_circle_rounded
+                            : Icons.circle_outlined,
+                        color: i <= messageIndex
+                            ? OnboardingPalette.blue
+                            : const Color(0xFFCAD2E5)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Text(_messages[i],
+                            style: TextStyle(
+                                fontWeight: i <= messageIndex
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: i <= messageIndex
+                                    ? OnboardingPalette.ink
+                                    : OnboardingPalette.muted,
+                                fontSize: 15))),
+                  ])),
+          ])),
+        ]));
       },
     );
   }

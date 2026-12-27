@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/widgets.dart';
 import '../providers/onboarding_provider.dart';
+import '../widgets/onboarding_ui.dart';
 
 /// "Your Deenified plan is ready" — reflects the user's onboarding answers
 /// back to them so the plan feels personal before the paywall.
@@ -15,6 +14,7 @@ class PlanRevealScreen extends ConsumerWidget {
     'consistency': 'Be consistent with your Deen',
     'confidence': 'Build confidence in prayer',
     'halal_fun': 'Halal fun & learning',
+    'fun_with_friends': 'Have halal fun with friends',
   };
 
   static const _styleLabels = {
@@ -63,130 +63,45 @@ class PlanRevealScreen extends ConsumerWidget {
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight - AppSpacing.lg * 2,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Your Deenified plan\nis ready',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                      ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Built around your answers.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-
-                // Plan card
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  decoration: BoxDecoration(
-                    color: AppColors.deepCharcoal,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppColors.metallicGold.withValues(alpha: 0.4),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.metallicGold.withValues(alpha: 0.12),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
+    return OnboardingPage(
+      footer: OnboardingButton('Unlock my plan',
+          onPressed: () => ref.read(onboardingProvider.notifier).nextStep()),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const OnboardingTitle('Your Deenified plan\nis ready',
+            detail: 'Built around your answers.'),
+        const SizedBox(height: 26),
+        OnboardingCard(
+            child: Column(children: [
+          for (final (icon, title, description) in rows) ...[
+            if (title != rows.first.$2)
+              const Divider(height: 30, color: Color(0xFFE8EDF5)),
+            Row(children: [
+              CircleAvatar(
+                  radius: 22,
+                  backgroundColor: OnboardingPalette.tint,
+                  child: Icon(icon, color: OnboardingPalette.bronze, size: 22)),
+              const SizedBox(width: 14),
+              Expanded(
                   child: Column(
-                    children: [
-                      for (var i = 0; i < rows.length; i++) ...[
-                        _planRow(context, rows[i].$1, rows[i].$2, rows[i].$3),
-                        if (i != rows.length - 1)
-                          const Divider(
-                            height: AppSpacing.lg,
-                            color: AppColors.glassBorder,
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: AppSpacing.xl),
-                PremiumButton(
-                  text: 'UNLOCK MY PLAN',
-                  onPressed: () =>
-                      ref.read(onboardingProvider.notifier).nextStep(),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _planRow(
-    BuildContext context,
-    IconData icon,
-    String label,
-    String value,
-  ) {
-    return Row(
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.softGold, AppColors.metallicGold],
-            ),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: AppColors.heroBlack, size: 22),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label.toUpperCase(),
-                style: TextStyle(
-                  color: AppColors.darkGold,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
-          ),
-        ),
-      ],
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(title,
+                        style: const TextStyle(
+                            color: OnboardingPalette.muted,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text(description,
+                        style: const TextStyle(
+                            color: OnboardingPalette.ink,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            height: 1.25)),
+                  ])),
+            ]),
+          ],
+        ])),
+      ]),
     );
   }
 }

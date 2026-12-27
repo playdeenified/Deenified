@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+/// Local design review outside onboarding. Disabled in release and profile.
+const previewAppStyle = kDebugMode && bool.fromEnvironment('APP_STYLE_PREVIEW');
 
 /// App color palette — "Cream & Gold" light theme.
 /// Names preserved for backwards compatibility; values flipped to a light
@@ -7,24 +11,33 @@ class AppColors {
   AppColors._();
 
   // Backgrounds — true white. Cream is strictly an accent.
-  static const richBlack = Color(0xFFFFFFFF);    // app background (pure white)
+  static const richBlack = Color(0xFFFFFFFF); // app background (pure white)
   static const deepCharcoal = Color(0xFFFFFFFF); // card / surface (pure white)
 
   // One consistent radiant gold. Use these three as a gradient family:
   // softGold (top highlight) -> metallicGold (base) -> darkGold (depth/shadow).
-  static const metallicGold = Color(0xFFE8B923); // baseline rich gold
-  static const softGold = Color(0xFFF9D976);     // light highlight gold
-  static const darkGold = Color(0xFFC2901A);     // deep gold (shadow / text)
+  static const metallicGold = previewAppStyle
+      ? Color(0xFFFFBD24)
+      : Color(0xFFE8B923); // baseline rich gold
+  static const softGold = previewAppStyle
+      ? Color(0xFFFFE193)
+      : Color(0xFFF9D976); // light highlight gold
+  static const darkGold = previewAppStyle
+      ? Color(0xFF995400)
+      : Color(0xFFC2901A); // deep gold (shadow / text)
 
   // "cream" kept for compatibility but repointed to white + pale gold —
   // we no longer use a true cream anywhere in the app.
-  static const cream = Color(0xFFFFFFFF);           // = white
-  static const creamSoft = Color(0xFFFBF3DE);       // very faint gold wash
-  static const heroBlack = Color(0xFF0A0A0A);       // hero / continue card
-  static const heroBlackSoft = Color(0xFF1A1A1A);   // gradient end
+  static const cream = Color(0xFFFFFFFF); // = white
+  static const creamSoft = Color(0xFFFBF3DE); // very faint gold wash
+  static const heroBlack = previewAppStyle
+      ? Color(0xFF192038)
+      : Color(0xFF0A0A0A); // hero / continue card
+  static const heroBlackSoft =
+      previewAppStyle ? Color(0xFF373D60) : Color(0xFF1A1A1A); // gradient end
   // Secondary accent — gold (replaces the old mint/green).
-  static const mint = Color(0xFFFBF0CE);            // pale gold badge bg
-  static const mintDeep = Color(0xFFA67C00);        // deep gold badge text
+  static const mint = Color(0xFFFBF0CE); // pale gold badge bg
+  static const mintDeep = Color(0xFFA67C00); // deep gold badge text
 
   // Borders / dividers (dark on light)
   static const glassWhite = Color.fromRGBO(0, 0, 0, 0.03);
@@ -36,9 +49,12 @@ class AppColors {
   static const warning = Color(0xFFFFB300);
 
   // Text (flipped — dark on cream)
-  static const textPrimary = Color(0xFF1A1A1A);
-  static const textSecondary = Color(0xFF6B6B6B);
-  static const textTertiary = Color(0xFF9A9A9A);
+  static const textPrimary =
+      previewAppStyle ? Color(0xFF192038) : Color(0xFF1A1A1A);
+  static const textSecondary =
+      previewAppStyle ? Color(0xFF59627A) : Color(0xFF6B6B6B);
+  static const textTertiary =
+      previewAppStyle ? Color(0xFF69738C) : Color(0xFF9A9A9A);
 
   // Inverted text for use on dark hero cards
   static const textOnHero = Color(0xFFFFFFFF);

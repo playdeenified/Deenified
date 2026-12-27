@@ -1,11 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../providers/reading_progress.dart';
 import '../../features/onboarding/screens/splash_screen.dart';
 import '../../features/onboarding/screens/onboarding_flow_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/home/screens/main_shell_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/impostor/impostor_screen.dart';
 import '../../features/surah_mastery/screens/surah_list_screen.dart';
 import '../../features/surah_mastery/screens/surah_detail_screen.dart';
 import '../../features/surah_mastery/screens/surah_search_screen.dart';
@@ -27,6 +29,7 @@ class AppRoutes {
   static const quiz = '/quiz/:surahId';
   static const profile = '/profile';
   static const practice = '/practice';
+  static const impostor = '/practice/impostor';
   static const practiceQuiz = '/practice-quiz/:category';
   static const dailyChallenge = '/daily-challenge';
   static const surahReader = '/surah/:id/read';
@@ -134,12 +137,19 @@ final appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.surahReader,
       pageBuilder: (context, state) {
-        final id = state.pathParameters['id']!;
-        final name = (state.extra as String?) ?? 'Surah';
+        final id = int.parse(state.pathParameters['id']!);
+        final extra = state.extra;
+        final launch =
+            extra is ReaderLaunch && extra.place.surahId == id ? extra : null;
+        final name =
+            launch?.place.name ?? (extra is String ? extra : 'Surah $id');
         return _fadePage(
-          state,
-          SurahReaderScreen(surahId: int.parse(id), surahName: name),
-        );
+            state,
+            SurahReaderScreen(
+              surahId: id,
+              surahName: name,
+              launch: launch,
+            ));
       },
     ),
 
@@ -147,6 +157,11 @@ final appRouter = GoRouter(
       path: AppRoutes.dailyChallenge,
       pageBuilder: (context, state) =>
           _fadePage(state, const QuizScreen(surahId: 0)),
+    ),
+
+    GoRoute(
+      path: AppRoutes.impostor,
+      pageBuilder: (context, state) => _fadePage(state, const ImpostorScreen()),
     ),
 
     GoRoute(

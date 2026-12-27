@@ -93,8 +93,11 @@ class _PremiumButtonState extends State<PremiumButton>
                     end: Alignment.bottomCenter,
                     colors: [AppColors.softGold, AppColors.metallicGold],
                   ),
-            color: widget.isOutlined ? Colors.transparent : null,
-            borderRadius: BorderRadius.circular(AppRadius.full),
+            color: widget.isOutlined
+                ? (previewAppStyle ? Colors.white : Colors.transparent)
+                : null,
+            borderRadius:
+                BorderRadius.circular(previewAppStyle ? 20 : AppRadius.full),
             border: widget.isOutlined
                 ? Border.all(color: AppColors.metallicGold, width: 2)
                 : null,
@@ -140,15 +143,18 @@ class _PremiumButtonState extends State<PremiumButton>
                       ),
                       const SizedBox(width: 8),
                     ],
-                    Text(
-                      widget.text,
-                      style: TextStyle(
-                        color: widget.isOutlined
-                            ? AppColors.darkGold
-                            : AppColors.heroBlack,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
+                    Flexible(
+                      child: Text(
+                        widget.text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: widget.isOutlined
+                              ? AppColors.darkGold
+                              : AppColors.heroBlack,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
                       ),
                     ),
                   ],

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/revenuecat_service.dart';
@@ -18,80 +19,68 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isLoading = false;
+  final _signIn = ValueNotifier<({bool loading, String? error})>(
+    (loading: false, error: null),
+  );
   bool _signInPasswordVisible = false;
-  String? _signInError;
-  // Lets _handleSignIn refresh the bottom sheet UI (error text, spinner).
-  void Function(void Function())? _sheetSetState;
 
   @override
   void dispose() {
+    _signIn.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _setSheet(void Function() fn) {
-    fn();
-    _sheetSetState?.call(() {});
+  String _authMessage(AuthException error) {
+    final reason = error.message.toLowerCase();
+    if (error.statusCode == '429' ||
+        reason.contains('rate limit') ||
+        reason.contains('too many')) {
+      return 'Too many attempts. Wait a minute and try again.';
+    }
+    if (error is AuthRetryableFetchException) {
+      return error.statusCode == null
+          ? 'Couldn’t connect. Check your internet connection and try again.'
+          : 'Sign-in is temporarily unavailable. Please try again later.';
+    }
+    if (error.code == 'email_not_confirmed' ||
+        reason.contains('email not confirmed')) {
+      return 'Please confirm your email before signing in.';
+    }
+    if (error.code == 'invalid_credentials' ||
+        reason.contains('invalid login credentials')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    return 'Couldn’t sign in. Please try again.';
   }
 
   Future<void> _handleSignIn(GlobalKey<FormState> formKey) async {
-    if (!formKey.currentState!.validate()) return;
-
-    _setSheet(() {
-      _isLoading = true;
-      _signInError = null;
-    });
-
+    if (_signIn.value.loading || formKey.currentState?.validate() != true) {
+      return;
+    }
+    _signIn.value = (loading: true, error: null);
+    String? message;
     try {
       final response = await SupabaseService.instance.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      if (response.user != null) {
-        await RevenueCatService.instance.login(response.user!.id);
+      final session = response.session;
+      if (session == null || session.accessToken.isEmpty) {
+        message = 'Couldn’t start a session. Please sign in again.';
+        return;
       }
-
-      if (mounted) {
-        final hasPremium = await RevenueCatService.instance.hasPremiumAccess();
-        if (mounted) {
-          if (hasPremium) {
-            context.go('/home');
-          } else {
-            context.go('/renew');
-          }
-        }
-      }
+      await RevenueCatService.instance.login(session.user.id);
+      if (!mounted) return;
+      final hasPremium = await RevenueCatService.instance.hasPremiumAccess();
+      if (mounted) context.go(hasPremium ? '/home' : '/renew');
     } on AuthException catch (e) {
-      String message = 'Incorrect email or password. Please try again.';
-      if (e.message.toLowerCase().contains('email not confirmed')) {
-        message = 'Please confirm your email before signing in.';
-      } else if (e.message.toLowerCase().contains('rate limit') ||
-          e.message.toLowerCase().contains('too many')) {
-        message = 'Too many attempts. Wait a minute and try again.';
-      }
-      if (mounted) {
-        _setSheet(() => _signInError = message);
-      }
-    } catch (e) {
-      if (mounted) {
-        _setSheet(() =>
-            _signInError = 'Something went wrong. Please try again.');
-      }
-      // Also surface a snackbar in case the sheet was dismissed.
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
+      message = _authMessage(e);
+    } catch (_) {
+      message = 'Couldn’t sign in. Please try again.';
     } finally {
-      if (mounted) {
-        _setSheet(() => _isLoading = false);
-      }
+      if (mounted) _signIn.value = (loading: false, error: message);
     }
   }
 
@@ -194,10 +183,64 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  Widget _signInActions(GlobalKey<FormState> sheetFormKey) {
+    return ValueListenableBuilder(
+      valueListenable: _signIn,
+      builder: (_, state, __) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state.error != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.error.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppColors.error,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      state.error!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          state.loading
+              ? const Center(child: CircularProgressIndicator())
+              : PremiumButton(
+                  text: 'SIGN IN',
+                  onPressed: () => _handleSignIn(sheetFormKey),
+                ),
+        ],
+      ),
+    );
+  }
+
   void _showSignInSheet() {
     // Always hide password + clear stale errors when the sheet opens.
     _signInPasswordVisible = false;
-    _signInError = null;
+    if (!_signIn.value.loading) _signIn.value = (loading: false, error: null);
     // Fresh form key per sheet open — never share a GlobalKey across the
     // screen's lifecycle (caused a Duplicate GlobalKey crash during the
     // sign-out -> login transition when two screens briefly coexisted).
@@ -218,7 +261,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             top: false,
             child: StatefulBuilder(
               builder: (context, setSheetState) {
-                _sheetSetState = setSheetState;
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xl,
@@ -252,8 +294,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             GestureDetector(
                               onTap: () => Navigator.pop(sheetContext),
                               child: Container(
-                                padding:
-                                    const EdgeInsets.all(AppSpacing.xs),
+                                padding: const EdgeInsets.all(AppSpacing.xs),
                                 decoration: BoxDecoration(
                                   color: AppColors.richBlack,
                                   borderRadius: BorderRadius.circular(12),
@@ -301,8 +342,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             labelText: 'Email',
                             prefixIcon: const Icon(Icons.email_outlined),
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           validator: (value) {
@@ -337,8 +377,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               },
                             ),
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           validator: (value) {
@@ -369,53 +408,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                         ),
-                        // Inline error — visible inside the sheet so the
-                        // user actually sees "wrong password".
-                        if (_signInError != null) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.error.withValues(alpha: 0.10),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
-                              border: Border.all(
-                                color:
-                                    AppColors.error.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.error_outline,
-                                  color: AppColors.error,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Text(
-                                    _signInError!,
-                                    style: const TextStyle(
-                                      color: AppColors.error,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        _isLoading
-                            ? const Center(child: CircularProgressIndicator())
-                            : PremiumButton(
-                                text: 'SIGN IN',
-                                onPressed: () => _handleSignIn(sheetFormKey),
-                              ),
+                        _signInActions(sheetFormKey),
                       ],
                     ),
                   ),
@@ -430,42 +423,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: Stack(
         children: [
-          // Heavenly yellow -> white wash from the top.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.softGold.withValues(alpha: 0.55),
-                    AppColors.softGold.withValues(alpha: 0.18),
-                    AppColors.richBlack,
-                  ],
-                  stops: const [0.0, 0.35, 0.75],
+          if (!previewAppStyle) ...[
+            // Heavenly yellow -> white wash from the top.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.softGold.withValues(alpha: 0.55),
+                      AppColors.softGold.withValues(alpha: 0.18),
+                      AppColors.richBlack,
+                    ],
+                    stops: const [0.0, 0.35, 0.75],
+                  ),
                 ),
               ),
             ),
-          ),
-          // Soft radial halo behind the title for a glowing centerpiece.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.55),
-                  radius: 0.8,
-                  colors: [
-                    AppColors.metallicGold.withValues(alpha: 0.22),
-                    Colors.transparent,
-                  ],
+            // Soft radial halo behind the title for a glowing centerpiece.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.55),
+                    radius: 0.8,
+                    colors: [
+                      AppColors.metallicGold.withValues(alpha: 0.22),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           SafeArea(
             bottom: false,
             child: Column(
@@ -500,26 +494,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       Text(
                         'Deenified',
-                        style: Theme.of(context)
-                            .textTheme
-                            .displayLarge
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.metallicGold,
-                              fontSize: 56,
-                              height: 1.0,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.displayLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: previewAppStyle
+                                      ? AppColors.textPrimary
+                                      : AppColors.metallicGold,
+                                  fontSize: 56,
+                                  height: 1.0,
+                                ),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         'ISLAMIC TRIVIA',
-                        style:
-                            Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textSecondary,
-                                  letterSpacing: 4,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                              letterSpacing: 4,
+                              fontWeight: FontWeight.w500,
+                            ),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -553,8 +546,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     border: Border(
                       top: BorderSide(
-                        color:
-                            AppColors.metallicGold.withValues(alpha: 0.25),
+                        color: AppColors.metallicGold.withValues(alpha: 0.25),
                         width: 1,
                       ),
                     ),
@@ -616,8 +608,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 horizontal: AppSpacing.xs,
                               ),
                               minimumSize: Size.zero,
-                              tapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: Text(
                               'Sign in',
