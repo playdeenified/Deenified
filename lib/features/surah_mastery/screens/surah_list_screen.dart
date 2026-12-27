@@ -39,7 +39,9 @@ class SurahListScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               sliver: _SurahSliverList(surahsAsync: surahsAsync),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
+            ),
           ],
         ),
       ),

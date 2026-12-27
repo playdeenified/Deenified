@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/app_page.dart';
+import '../../../core/constants/store_configuration.dart';
 import '../../../providers/providers.dart';
 import '../../../services/revenuecat_service.dart';
 import '../../../services/supabase_service.dart';
@@ -29,11 +31,11 @@ class ProfileScreen extends ConsumerWidget {
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.lg,
           AppSpacing.lg,
-          100, // Extra space to clear the bottom nav bar
+          MediaQuery.paddingOf(context).bottom + AppSpacing.md,
         ),
         children: [
           // Avatar + Name — depends on profile data
@@ -162,8 +164,19 @@ class ProfileScreen extends ConsumerWidget {
             icon: Icons.restore,
             title: 'Manage Subscription',
             subtitle: null,
-            onTap: () =>
-                _launchUrl('https://apps.apple.com/account/subscriptions'),
+            onTap: () async {
+              // Existing cross-platform customers must manage their original store.
+              String? managementUrl;
+              try {
+                managementUrl =
+                    (await RevenueCatService.instance.getCustomerInfo())
+                        .managementURL;
+              } catch (_) {
+                // Store account settings remain available while offline.
+              }
+              await _launchUrl(managementUrl ??
+                  subscriptionManagementUrl(defaultTargetPlatform));
+            },
           ),
           _buildMenuItem(
             context,

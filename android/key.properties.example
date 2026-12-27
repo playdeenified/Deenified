@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git) and use the EXISTING upload keystore.
+# storeFile can be absolute or relative to the android directory.
+storeFile=/absolute/path/to/deenified-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

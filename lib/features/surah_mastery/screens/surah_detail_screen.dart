@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/app_page.dart';
+import '../../../shared/widgets/recitation_bar.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../providers/providers.dart';
 
@@ -17,10 +18,17 @@ class SurahDetailScreen extends ConsumerWidget {
     final surahAsync = ref.watch(surahProvider(surahId));
 
     return AppPage(
-      body: surahAsync.when(
-        data: (surah) => _buildContent(context, ref, surah),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+      body: Column(
+        children: [
+          Expanded(
+            child: surahAsync.when(
+              data: (surah) => _buildContent(context, ref, surah),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+            ),
+          ),
+          const RecitationBar(standalone: true),
+        ],
       ),
     );
   }

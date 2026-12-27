@@ -13,6 +13,7 @@ import 'package:deenified/services/quran_api_service.dart';
 import 'package:deenified/services/quran_audio_service.dart';
 import 'package:deenified/providers/providers.dart';
 import 'package:deenified/providers/reading_progress.dart';
+import 'package:deenified/providers/reader_audio_provider.dart';
 import 'package:deenified/shared/widgets/activity_tracker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,7 +24,6 @@ import 'package:google_fonts/google_fonts.dart';
 // Google Fonts exposes its asset manifest specifically for offline widget tests.
 // ignore: implementation_imports
 import 'package:google_fonts/src/google_fonts_base.dart' as fonts;
-import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
@@ -86,24 +86,41 @@ class _ReaderApi extends Fake implements QuranApiService {
   Future<List<Reciter>> getReciters() async => [];
 }
 
-class _IdlePlayer extends Fake implements AudioPlayer {
-  @override
-  Stream<PlayerState> get playerStateStream => const Stream.empty();
-}
-
 class _ReaderAudio extends Fake implements QuranAudioService {
   @override
-  final player = _IdlePlayer();
+  final ValueNotifier<Recitation?> nowPlaying = ValueNotifier(null);
+
+  void update({bool started = true, bool paused = false, int ayah = 14}) {
+    nowPlaying.value = (
+      name: 'Al-Baqarah',
+      surahId: 2,
+      ayah: ayah,
+      reciter: 'Mishari Rashid al-Afasy',
+      playing: started && !paused,
+      started: started,
+      hasPrevious: ayah > 1,
+      hasNext: ayah < 286,
+    );
+    playing = nowPlaying.value!.playing ? ayah : null;
+    changes.add(playing);
+  }
+
   @override
-  int? get currentSurahId => null;
+  Future<void> next() async => update(ayah: nowPlaying.value!.ayah + 1);
+  @override
+  Future<void> pause() async =>
+      update(paused: true, ayah: nowPlaying.value!.ayah);
+  @override
+  Future<void> resume() async => update(ayah: nowPlaying.value!.ayah);
+
+  @override
+  Future<void> stop() async => nowPlaying.value = null;
   final changes = StreamController<int?>.broadcast();
   int? playing;
   int? prepared;
 
   @override
-  void setSurahDisplayName(String name) {}
-  @override
-  Future<void> warmUp(int surahId, {int? fromAyah}) async {
+  Future<void> warmUp(int surahId, {int? fromAyah, String? name}) async {
     prepared = fromAyah;
   }
 
@@ -252,6 +269,66 @@ void main() {
   });
 
   testWidgets(
+      'recitation follows the reader to Home, pauses, resumes, skips and stops across tabs',
+      (tester) async {
+    final (router, audio) = await _openReaderApp(tester);
+    final bar = find.byKey(const ValueKey('recitation-bar'));
+    audio.update(started: false);
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    router.push('/surah/2/read', extra: 'Al-Baqarah');
+    await tester.pumpAndSettle();
+    audio.update();
+    await tester.pumpAndSettle();
+    await _leaveReader(tester);
+    await _tapReader(tester, 'Don’t save progress');
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(bar, findsOneWidget);
+    expect(find.text(' · 2:14'), findsOneWidget);
+    expect(find.text('Mishari Rashid al-Afasy'), findsOneWidget);
+    expect(tester.getBottomLeft(bar).dy,
+        lessThan(tester.getTopLeft(find.text('Home')).dy));
+    await tester.tap(find.byTooltip('Pause recitation'));
+    await tester.pumpAndSettle();
+    expect(audio.playing, isNull);
+    await _tapReader(tester, 'Trivia');
+    expect(bar, findsOneWidget);
+    await tester.tap(find.byTooltip('Resume recitation'));
+    await tester.pumpAndSettle();
+    expect(audio.playing, 14);
+    await tester.tap(find.byTooltip('Next verse'));
+    await tester.pumpAndSettle();
+    expect(find.text(' · 2:15'), findsOneWidget);
+    await tester.tap(find.text('Mishari Rashid al-Afasy'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SurahReaderScreen), findsOneWidget);
+    expect(find.text('2:15'), findsOneWidget);
+    await _leaveReader(tester);
+    await _tapReader(tester, 'Don’t save progress');
+    await _tapReader(tester, 'Home');
+    await tester.tap(find.byTooltip('Stop recitation'));
+    await tester.pumpAndSettle();
+    expect(audio.nowPlaying.value, isNull);
+    expect(bar, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+      'a compact phone can stop the last ayah and completed audio disappears',
+      (tester) async {
+    final (_, audio) = await _openReaderApp(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    audio.update(ayah: 286);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Next verse'), findsNothing);
+    expect(find.byTooltip('Stop recitation'), findsOneWidget);
+    audio.nowPlaying.value = null;
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Stop recitation'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
       'playing verse wins over visible text and a warm resume asks only once',
       (tester) async {
     final (router, audio) = await _openReaderApp(tester);
@@ -342,6 +419,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(overrides: [
+      readerAudioProvider.overrideWithValue(_ReaderAudio()),
       readingUserProvider.overrideWithValue('test-user'),
       activityProvider.overrideWith(
         () => ActivityController(
@@ -409,6 +487,7 @@ void main() {
     final after = verseOfTheDay(DateTime(2026, 11, 30));
     final container = ProviderContainer(
       overrides: [
+        readerAudioProvider.overrideWithValue(_ReaderAudio()),
         readingUserProvider.overrideWithValue('test-user'),
         activityProvider.overrideWith(
           () => ActivityController(

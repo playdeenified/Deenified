@@ -9,6 +9,7 @@ import '../../../core/constants/daily_verses.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
 import '../../../providers/reading_progress.dart';
+import '../../../providers/reader_audio_provider.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../impostor/impostor_banner.dart';
 
@@ -70,7 +71,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              sliver: const SliverToBoxAdapter(child: _ContinueReadingCard()),
+              sliver: SliverToBoxAdapter(
+                child: ValueListenableBuilder(
+                  valueListenable: ref.watch(readerAudioProvider).nowPlaying,
+                  builder: (_, current, __) =>
+                      _ContinueReadingCard(compact: current?.started == true),
+                ),
+              ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.md)),
             SliverPadding(
@@ -97,7 +104,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               sliver: _SurahList(surahsAsync: surahsAsync),
             ),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
+            ),
           ],
         ),
       ),
@@ -221,7 +230,9 @@ class _CircleIconButton extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _ContinueReadingCard extends ConsumerWidget {
-  const _ContinueReadingCard();
+  const _ContinueReadingCard({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -244,7 +255,7 @@ class _ContinueReadingCard extends ConsumerWidget {
       onTap: () => context.push('/surah/${place.surahId}/read',
           extra: ReaderLaunch(place)),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 200),
+        constraints: BoxConstraints(minHeight: compact ? 158 : 200),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
           gradient: const LinearGradient(
@@ -298,11 +309,9 @@ class _ContinueReadingCard extends ConsumerWidget {
             // Foreground content — right padding leaves room for the
             // floating book button so text never runs under it.
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: compact ? AppSpacing.md : AppSpacing.lg,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -364,7 +373,7 @@ class _ContinueReadingCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 26),
+                  SizedBox(height: compact ? 14 : 26),
                   // Tagline stops short of the book button.
                   Padding(
                     padding: const EdgeInsets.only(right: 72),

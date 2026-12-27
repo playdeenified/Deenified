@@ -19,80 +19,68 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isLoading = false;
+  final _signIn = ValueNotifier<({bool loading, String? error})>(
+    (loading: false, error: null),
+  );
   bool _signInPasswordVisible = false;
-  String? _signInError;
-  // Lets _handleSignIn refresh the bottom sheet UI (error text, spinner).
-  void Function(void Function())? _sheetSetState;
 
   @override
   void dispose() {
+    _signIn.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _setSheet(void Function() fn) {
-    fn();
-    _sheetSetState?.call(() {});
+  String _authMessage(AuthException error) {
+    final reason = error.message.toLowerCase();
+    if (error.statusCode == '429' ||
+        reason.contains('rate limit') ||
+        reason.contains('too many')) {
+      return 'Too many attempts. Wait a minute and try again.';
+    }
+    if (error is AuthRetryableFetchException) {
+      return error.statusCode == null
+          ? 'Couldn’t connect. Check your internet connection and try again.'
+          : 'Sign-in is temporarily unavailable. Please try again later.';
+    }
+    if (error.code == 'email_not_confirmed' ||
+        reason.contains('email not confirmed')) {
+      return 'Please confirm your email before signing in.';
+    }
+    if (error.code == 'invalid_credentials' ||
+        reason.contains('invalid login credentials')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    return 'Couldn’t sign in. Please try again.';
   }
 
   Future<void> _handleSignIn(GlobalKey<FormState> formKey) async {
-    if (!formKey.currentState!.validate()) return;
-
-    _setSheet(() {
-      _isLoading = true;
-      _signInError = null;
-    });
-
+    if (_signIn.value.loading || formKey.currentState?.validate() != true) {
+      return;
+    }
+    _signIn.value = (loading: true, error: null);
+    String? message;
     try {
       final response = await SupabaseService.instance.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      if (response.user != null) {
-        await RevenueCatService.instance.login(response.user!.id);
+      final session = response.session;
+      if (session == null || session.accessToken.isEmpty) {
+        message = 'Couldn’t start a session. Please sign in again.';
+        return;
       }
-
-      if (mounted) {
-        final hasPremium = await RevenueCatService.instance.hasPremiumAccess();
-        if (mounted) {
-          if (hasPremium) {
-            context.go('/home');
-          } else {
-            context.go('/renew');
-          }
-        }
-      }
+      await RevenueCatService.instance.login(session.user.id);
+      if (!mounted) return;
+      final hasPremium = await RevenueCatService.instance.hasPremiumAccess();
+      if (mounted) context.go(hasPremium ? '/home' : '/renew');
     } on AuthException catch (e) {
-      String message = 'Incorrect email or password. Please try again.';
-      if (e.message.toLowerCase().contains('email not confirmed')) {
-        message = 'Please confirm your email before signing in.';
-      } else if (e.message.toLowerCase().contains('rate limit') ||
-          e.message.toLowerCase().contains('too many')) {
-        message = 'Too many attempts. Wait a minute and try again.';
-      }
-      if (mounted) {
-        _setSheet(() => _signInError = message);
-      }
-    } catch (e) {
-      if (mounted) {
-        _setSheet(
-            () => _signInError = 'Something went wrong. Please try again.');
-      }
-      // Also surface a snackbar in case the sheet was dismissed.
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Something went wrong. Please try again.'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
+      message = _authMessage(e);
+    } catch (_) {
+      message = 'Couldn’t sign in. Please try again.';
     } finally {
-      if (mounted) {
-        _setSheet(() => _isLoading = false);
-      }
+      if (mounted) _signIn.value = (loading: false, error: message);
     }
   }
 
@@ -195,10 +183,64 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  Widget _signInActions(GlobalKey<FormState> sheetFormKey) {
+    return ValueListenableBuilder(
+      valueListenable: _signIn,
+      builder: (_, state, __) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (state.error != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.error.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: AppColors.error,
+                    size: 18,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      state.error!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          state.loading
+              ? const Center(child: CircularProgressIndicator())
+              : PremiumButton(
+                  text: 'SIGN IN',
+                  onPressed: () => _handleSignIn(sheetFormKey),
+                ),
+        ],
+      ),
+    );
+  }
+
   void _showSignInSheet() {
     // Always hide password + clear stale errors when the sheet opens.
     _signInPasswordVisible = false;
-    _signInError = null;
+    if (!_signIn.value.loading) _signIn.value = (loading: false, error: null);
     // Fresh form key per sheet open — never share a GlobalKey across the
     // screen's lifecycle (caused a Duplicate GlobalKey crash during the
     // sign-out -> login transition when two screens briefly coexisted).
@@ -219,7 +261,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             top: false,
             child: StatefulBuilder(
               builder: (context, setSheetState) {
-                _sheetSetState = setSheetState;
                 return SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xl,
@@ -367,51 +408,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                         ),
-                        // Inline error — visible inside the sheet so the
-                        // user actually sees "wrong password".
-                        if (_signInError != null) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.md,
-                              vertical: AppSpacing.sm,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.error.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(AppRadius.md),
-                              border: Border.all(
-                                color: AppColors.error.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.error_outline,
-                                  color: AppColors.error,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Text(
-                                    _signInError!,
-                                    style: const TextStyle(
-                                      color: AppColors.error,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        _isLoading
-                            ? const Center(child: CircularProgressIndicator())
-                            : PremiumButton(
-                                text: 'SIGN IN',
-                                onPressed: () => _handleSignIn(sheetFormKey),
-                              ),
+                        _signInActions(sheetFormKey),
                       ],
                     ),
                   ),

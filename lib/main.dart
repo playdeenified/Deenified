@@ -1,5 +1,7 @@
 import 'dart:developer' as developer;
 
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -9,6 +11,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/constants/store_configuration.dart';
 import 'core/router/app_router.dart';
 import 'services/revenuecat_service.dart';
 import 'services/local_storekit.dart';
@@ -24,6 +27,10 @@ Future<void> main() async {
     androidNotificationChannelName: 'Deenified Recitation',
     androidNotificationOngoing: true,
   );
+
+  // Use a non-mixing playback session for recitation and iOS Now Playing.
+  final audioSession = await AudioSession.instance;
+  await audioSession.configure(const AudioSessionConfiguration.speech());
 
   // Load environment variables
   await dotenv.load(fileName: '.env');
@@ -60,7 +67,7 @@ Future<void> _initializeRevenueCat() async {
   await Purchases.setLogLevel(LogLevel.warn);
 
   final configuration = PurchasesConfiguration(
-    dotenv.env['REVENUECAT_API_KEY']!,
+    revenueCatApiKey(dotenv.env, defaultTargetPlatform),
   )..purchasesAreCompletedBy = const PurchasesAreCompletedByRevenueCat();
 
   await Purchases.configure(configuration);

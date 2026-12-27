@@ -24,6 +24,7 @@ dependencies:
   # Audio
   just_audio: ^0.10.5
   audio_service: ^0.18.17
+  audio_session: ^0.1.25
   just_audio_background: ^0.0.1-beta.15
   
   # UI/UX
@@ -74,8 +75,8 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icons/Deenified_Icon.png"
   remove_alpha_ios: true
-  background_color_ios: "#F6EDD6"
-  adaptive_icon_background: "#F6EDD6"
+  background_color_ios: "#FDC712"
+  adaptive_icon_background: "#FDC712"
   adaptive_icon_foreground: "assets/icons/Deenified_Icon.png"
 
 flutter:

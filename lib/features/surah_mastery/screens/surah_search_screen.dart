@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../shared/widgets/app_page.dart';
+import '../../../shared/widgets/recitation_bar.dart';
 import '../../../providers/providers.dart';
 
 /// Dedicated search screen for finding a Surah by name (English, Arabic,
@@ -127,6 +128,7 @@ class _SurahSearchScreenState extends ConsumerState<SurahSearchScreen> {
                 ),
               ),
             ),
+            const RecitationBar(standalone: true),
           ],
         ),
       ),
