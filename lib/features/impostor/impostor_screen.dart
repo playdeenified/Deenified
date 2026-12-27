@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../core/router/app_router.dart';
 import 'impostor_game.dart';
 import 'round_glass.dart';
@@ -134,7 +135,7 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
                   context.go(AppRoutes.practice);
                 }
               },
-              color: GameColors.yellow,
+              color: GameColors.accent,
               icon: Icons.arrow_back_ios_new_rounded,
             ))),
         title: Row(children: [
@@ -148,7 +149,7 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
         actions: [
           GameIconButton(
             tooltip: 'How to play',
-            color: GameColors.yellow,
+            color: GameColors.accent,
             onPressed: () => showRules(context),
             icon: Icons.help_outline_rounded,
           ),
@@ -282,7 +283,9 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
                     height: 1,
                     indent: 16,
                     endIndent: 16,
-                    color: Colors.white24),
+                    color: previewAppStyle
+                        ? AppColors.glassBorder
+                        : Colors.white24),
                 SwitchListTile.adaptive(
                   contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
                   title: Text('Impostor Hints', style: label),
@@ -305,8 +308,11 @@ class _ImpostorScreenState extends ConsumerState<ImpostorScreen> {
         style: IconButton.styleFrom(
           backgroundColor: delta == 1 ? GameColors.yellow : GameColors.tint,
           foregroundColor: delta == 1 ? GameColors.black : GameColors.yellow,
-          disabledForegroundColor: Colors.white38,
-          disabledBackgroundColor: Colors.white.withValues(alpha: .06),
+          disabledForegroundColor:
+              previewAppStyle ? Colors.black38 : Colors.white38,
+          disabledBackgroundColor:
+              (previewAppStyle ? Colors.black : Colors.white)
+                  .withValues(alpha: .06),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         ),
@@ -366,7 +372,10 @@ class _NameTile extends StatelessWidget {
             contentPadding: const EdgeInsets.only(left: 13),
             constraints: const BoxConstraints.expand(),
             hintText: 'Player ${index + 1}',
-            hintStyle: style?.copyWith(color: const Color(0xFFE5DFD5)),
+            hintStyle: style?.copyWith(
+                color: previewAppStyle
+                    ? GameColors.muted
+                    : const Color(0xFFE5DFD5)),
             suffixIconConstraints:
                 const BoxConstraints.tightFor(width: 44, height: 56),
             suffixIcon: onRemove == null
@@ -395,7 +404,9 @@ class _AddPlayer extends StatelessWidget {
         child: CustomPaint(
           foregroundPainter: const _DashedBorder(),
           child: Material(
-            color: const Color(0x401C1307),
+            color: previewAppStyle
+                ? const Color(0xBBFFFFFF)
+                : const Color(0x401C1307),
             borderRadius: BorderRadius.circular(18),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
@@ -409,7 +420,7 @@ class _AddPlayer extends StatelessWidget {
                               .textTheme
                               .titleMedium
                               ?.copyWith(
-                                  color: GameColors.yellow,
+                                  color: GameColors.accent,
                                   fontWeight: FontWeight.w700))),
                   Container(
                     width: 42,
@@ -436,7 +447,8 @@ class _DashedBorder extends CustomPainter {
       ..addRRect(RRect.fromRectAndRadius(
           (Offset.zero & size).deflate(1), const Radius.circular(18)));
     final paint = Paint()
-      ..color = const Color(0xA1FFD970)
+      ..color =
+          previewAppStyle ? const Color(0xFFBF8D29) : const Color(0xA1FFD970)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6;
     final metric = outline.computeMetrics().first;

@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'services/revenuecat_service.dart';
+import 'services/local_storekit.dart';
 import 'shared/widgets/activity_tracker.dart';
 
 Future<void> main() async {
@@ -33,17 +34,13 @@ Future<void> main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
-  // Initialize RevenueCat
-  await _initializeRevenueCat();
-
-  // Link RevenueCat user to Supabase user (if already logged in)
-  await _linkRevenueCatUser();
-
-  // Listen for subscription changes and sync to Supabase
-  _setupSubscriptionListener();
-
-  // Listen for Supabase auth changes to link/unlink RevenueCat
-  _setupAuthListener();
+  // Local Xcode receipts stay in the interactive simulator test process.
+  if (!LocalStoreKit.enabled) {
+    await _initializeRevenueCat();
+    await _linkRevenueCatUser();
+    _setupSubscriptionListener();
+    _setupAuthListener();
+  }
 
   // Set system UI overlay style
   SystemChrome.setSystemUIOverlayStyle(

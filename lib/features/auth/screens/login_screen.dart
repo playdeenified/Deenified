@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/revenuecat_service.dart';
@@ -76,8 +77,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _setSheet(() =>
-            _signInError = 'Something went wrong. Please try again.');
+        _setSheet(
+            () => _signInError = 'Something went wrong. Please try again.');
       }
       // Also surface a snackbar in case the sheet was dismissed.
       if (mounted) {
@@ -252,8 +253,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             GestureDetector(
                               onTap: () => Navigator.pop(sheetContext),
                               child: Container(
-                                padding:
-                                    const EdgeInsets.all(AppSpacing.xs),
+                                padding: const EdgeInsets.all(AppSpacing.xs),
                                 decoration: BoxDecoration(
                                   color: AppColors.richBlack,
                                   borderRadius: BorderRadius.circular(12),
@@ -301,8 +301,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             labelText: 'Email',
                             prefixIcon: const Icon(Icons.email_outlined),
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           validator: (value) {
@@ -337,8 +336,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               },
                             ),
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           validator: (value) {
@@ -380,11 +378,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.error.withValues(alpha: 0.10),
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.md),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(
-                                color:
-                                    AppColors.error.withValues(alpha: 0.4),
+                                color: AppColors.error.withValues(alpha: 0.4),
                               ),
                             ),
                             child: Row(
@@ -430,42 +426,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: Stack(
         children: [
-          // Heavenly yellow -> white wash from the top.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.softGold.withValues(alpha: 0.55),
-                    AppColors.softGold.withValues(alpha: 0.18),
-                    AppColors.richBlack,
-                  ],
-                  stops: const [0.0, 0.35, 0.75],
+          if (!previewAppStyle) ...[
+            // Heavenly yellow -> white wash from the top.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.softGold.withValues(alpha: 0.55),
+                      AppColors.softGold.withValues(alpha: 0.18),
+                      AppColors.richBlack,
+                    ],
+                    stops: const [0.0, 0.35, 0.75],
+                  ),
                 ),
               ),
             ),
-          ),
-          // Soft radial halo behind the title for a glowing centerpiece.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.55),
-                  radius: 0.8,
-                  colors: [
-                    AppColors.metallicGold.withValues(alpha: 0.22),
-                    Colors.transparent,
-                  ],
+            // Soft radial halo behind the title for a glowing centerpiece.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.55),
+                    radius: 0.8,
+                    colors: [
+                      AppColors.metallicGold.withValues(alpha: 0.22),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           SafeArea(
             bottom: false,
             child: Column(
@@ -500,26 +497,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     children: [
                       Text(
                         'Deenified',
-                        style: Theme.of(context)
-                            .textTheme
-                            .displayLarge
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.metallicGold,
-                              fontSize: 56,
-                              height: 1.0,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.displayLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: previewAppStyle
+                                      ? AppColors.textPrimary
+                                      : AppColors.metallicGold,
+                                  fontSize: 56,
+                                  height: 1.0,
+                                ),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         'ISLAMIC TRIVIA',
-                        style:
-                            Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: AppColors.textSecondary,
-                                  letterSpacing: 4,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                              letterSpacing: 4,
+                              fontWeight: FontWeight.w500,
+                            ),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -553,8 +549,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     border: Border(
                       top: BorderSide(
-                        color:
-                            AppColors.metallicGold.withValues(alpha: 0.25),
+                        color: AppColors.metallicGold.withValues(alpha: 0.25),
                         width: 1,
                       ),
                     ),
@@ -616,8 +611,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 horizontal: AppSpacing.xs,
                               ),
                               minimumSize: Size.zero,
-                              tapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
                             child: Text(
                               'Sign in',

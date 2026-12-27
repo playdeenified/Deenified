@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../providers/activity_provider.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../services/supabase_service.dart';
@@ -177,8 +178,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   Widget build(BuildContext context) {
     // Loading state
     if (_isLoading) {
-      return Scaffold(
-        backgroundColor: AppColors.richBlack,
+      return AppPage(
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -195,8 +195,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
     // Error state
     if (_errorMessage != null) {
-      return Scaffold(
-        backgroundColor: AppColors.richBlack,
+      return AppPage(
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -238,8 +237,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     // Quiz screen
     final question = _questions[_currentQuestionIndex];
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -328,11 +326,20 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                       child: AnimatedContainer(
                         duration: AppDurations.fast,
                         padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: bgColor,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                          border: Border.all(color: borderColor, width: 2),
-                        ),
+                        decoration: previewAppStyle
+                            ? AppPage.card.copyWith(
+                                color: Color.alphaBlend(bgColor, Colors.white),
+                                border: borderColor == AppColors.glassBorder
+                                    ? null
+                                    : Border.all(color: borderColor, width: 2),
+                              )
+                            : BoxDecoration(
+                                color: bgColor,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                                border:
+                                    Border.all(color: borderColor, width: 2),
+                              ),
                         child: Row(
                           children: [
                             Container(
@@ -351,7 +358,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                                   style: TextStyle(
                                     color: isSelected
                                         ? AppColors.richBlack
-                                        : borderColor,
+                                        : (previewAppStyle
+                                            ? AppColors.textSecondary
+                                            : borderColor),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -431,8 +440,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   }
 
   Widget _buildResultsScreen(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),

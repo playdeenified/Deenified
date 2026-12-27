@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_constants.dart';
 import 'impostor_game.dart';
 import 'round_glass.dart';
 import 'widgets.dart';
@@ -53,7 +54,7 @@ class RoundResult extends StatelessWidget {
                     GameIconButton(
                       tooltip: 'Did you know?',
                       icon: Icons.lightbulb_outline_rounded,
-                      color: GameColors.yellow,
+                      color: GameColors.accent,
                       onPressed: () => showGameSheet(
                         context,
                         builder: (context) =>
@@ -77,7 +78,9 @@ class RoundResult extends StatelessWidget {
   }
 
   Widget _players(List<String> names, {bool impostors = false}) {
-    final ink = impostors ? GameColors.yellow : const Color(0xFFEDE8DF);
+    final ink = impostors
+        ? GameColors.accent
+        : (previewAppStyle ? GameColors.text : const Color(0xFFEDE8DF));
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Wrap(
@@ -129,17 +132,23 @@ class _ImpostorPanel extends StatelessWidget {
           tint: const Color(0x4345310B),
           child: Container(
             constraints: BoxConstraints(minHeight: width * .81),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  Color(0x65E5A614),
-                  Color(0x3034250E),
-                  Color(0xC5110E0A)
-                ],
-              ),
-            ),
+            decoration: previewAppStyle
+                ? const BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [Color(0xFFFFF1CB), Colors.white]))
+                : const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [
+                        Color(0x65E5A614),
+                        Color(0x3034250E),
+                        Color(0xC5110E0A)
+                      ],
+                    ),
+                  ),
             child: Stack(alignment: Alignment.bottomLeft, children: [
               Positioned(
                 right: 6,

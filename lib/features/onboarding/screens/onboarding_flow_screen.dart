@@ -18,6 +18,7 @@ import 'practice_time_screen.dart';
 import 'commitment_screen.dart';
 import 'referral_source_screen.dart';
 import 'impostor_preview_screen.dart';
+import 'impostor_rules_screen.dart';
 import 'referral_influencer_screen.dart';
 import 'social_proof_screen.dart';
 import 'loading_screen.dart';
@@ -52,14 +53,15 @@ class OnboardingFlowScreen extends ConsumerWidget {
     CommitmentScreen(), // 7  commitment_level
     ReferralSourceScreen(), // 8  referral_source (randomized)
     ImpostorPreviewScreen(), // 9  playable example
-    ReferralInfluencerScreen(), // 10 referral_influencer
-    SocialProofScreen(), // 11 testimonials, 4.9
-    LoadingScreen(stepIndex: 12), // 12 "Building your plan..."
-    PlanCompleteScreen(), // 13 celebration
-    RatingsScreen(), // 14 in-app rating
-    PlanRevealScreen(), // 15 reflects their answers
-    PaywallScreen(), // 16 HARD paywall
-    SignupFormScreen(), // 17 account creation
+    ImpostorRulesScreen(), // 10 how to play
+    ReferralInfluencerScreen(), // 11 referral_influencer
+    SocialProofScreen(), // 12 testimonials, 4.9
+    LoadingScreen(stepIndex: planLoadingStep), // 13 "Building your plan..."
+    PlanCompleteScreen(), // 14 celebration
+    RatingsScreen(), // 15 in-app rating
+    PlanRevealScreen(), // 16 reflects their answers
+    PaywallScreen(), // 17 HARD paywall
+    SignupFormScreen(), // 18 account creation
   ];
 
   void _handleBack(WidgetRef ref, BuildContext context) {

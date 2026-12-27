@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/constants/app_constants.dart';
+import '../../shared/widgets/depth_backdrop.dart';
 import 'round_glass.dart';
 
 abstract final class GameColors {
@@ -9,8 +11,11 @@ abstract final class GameColors {
   static const tint = Color(0xFF39301A);
   static const edge = Color(0xFF403C30);
   static const yellow = Color(0xFFFFD531);
-  static const muted = Color(0xFFBDBAB2);
-  static const error = Color(0xFFFF928D);
+  static const muted =
+      previewAppStyle ? AppColors.textSecondary : Color(0xFFBDBAB2);
+  static const text = previewAppStyle ? AppColors.textPrimary : Colors.white;
+  static const accent = previewAppStyle ? AppColors.darkGold : yellow;
+  static const error = previewAppStyle ? AppColors.error : Color(0xFFFF928D);
 }
 
 /// Keep the game palette local to setup, rounds and their help sheets.
@@ -20,6 +25,21 @@ class GameTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (previewAppStyle) {
+      final theme = Theme.of(context);
+      return Theme(
+          data: theme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            colorScheme: theme.colorScheme
+                .copyWith(primary: AppColors.darkGold, onPrimary: Colors.white),
+            appBarTheme: theme.appBarTheme.copyWith(
+                backgroundColor: Colors.transparent,
+                foregroundColor: AppColors.textPrimary,
+                systemOverlayStyle: SystemUiOverlayStyle.dark),
+          ),
+          child: Stack(
+              fit: StackFit.expand, children: [const DepthBackdrop(), child]));
+    }
     final type = Theme.of(context)
         .textTheme
         .apply(bodyColor: Colors.white, displayColor: Colors.white);
@@ -61,7 +81,7 @@ class GameIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.color = Colors.white,
+    this.color = GameColors.text,
   });
 
   final IconData icon;
@@ -80,7 +100,7 @@ class GameIconButton extends StatelessWidget {
 }
 
 class Eyebrow extends StatelessWidget {
-  const Eyebrow(this.text, {super.key, this.color = GameColors.yellow});
+  const Eyebrow(this.text, {super.key, this.color = GameColors.accent});
   final String text;
   final Color color;
 
@@ -115,8 +135,13 @@ class GameButton extends StatelessWidget {
     final enabled = onPressed != null;
     final color = enabled ? GameColors.black : GameColors.muted;
     return RoundGlass(
+      adaptSurface: false,
       radius: 20,
-      tint: enabled ? const Color(0xC0FFC818) : const Color(0x9916110A),
+      tint: enabled
+          ? const Color(0xC0FFC818)
+          : (previewAppStyle
+              ? const Color(0xFFE4E7F0)
+              : const Color(0x9916110A)),
       child: Material(
         color: Colors.transparent,
         child: Ink(
@@ -199,7 +224,7 @@ void showGameSheet(BuildContext context, {required WidgetBuilder builder}) {
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white38,
+                      color: previewAppStyle ? Colors.black26 : Colors.white38,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

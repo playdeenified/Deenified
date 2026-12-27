@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../providers/user_provider.dart';
 import '../../../services/supabase_service.dart';
+import '../../../services/local_storekit.dart';
 import '../../../services/revenuecat_service.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_ui.dart';
@@ -42,96 +44,88 @@ class _SignupFormScreenState extends ConsumerState<SignupFormScreen> {
     super.dispose();
   }
 
-  Future<void> _handleSignup() async {
-    if (!_formKey.currentState!.validate()) return;
+  // Only the interactive iOS test host can verify an Xcode entitlement.
+  // Previewing Home creates neither an auth session nor a remote profile.
+  Future<void> _openSimulatorPreview() async {
+    if (!LocalStoreKit.enabled ||
+        _isLoading ||
+        !ref.read(onboardingProvider).paywallPassed) {
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      if (await LocalStoreKit.current() == null || !mounted) return;
+      FocusScope.of(context).unfocus();
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ref.read(simulatorFirstNameProvider.notifier).state =
+          _firstNameController.text.trim();
+      context.go('/home');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
+  Future<void> _handleSignup() async {
+    if (_isLoading || !_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
 
     try {
-      final onboardingState = ref.read(onboardingProvider);
-
-      await SupabaseService.instance.signUp(
+      final result = await SupabaseService.instance.signUp(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        data: {
-          'first_name': _firstNameController.text.trim(),
-          'last_name': _lastNameController.text.trim(),
-          if (onboardingState.userType != null)
-            'user_type': onboardingState.userType,
-          if (onboardingState.motivation != null)
-            'motivation': onboardingState.motivation,
-          'barriers': onboardingState.barriers,
-          if (onboardingState.relationshipWithAllah != null)
-            'relationship_with_allah': onboardingState.relationshipWithAllah,
-          if (onboardingState.learningStyle != null)
-            'learning_style': onboardingState.learningStyle,
-          if (onboardingState.practiceTime != null)
-            'practice_time': onboardingState.practiceTime,
-          if (onboardingState.commitmentLevel != null)
-            'commitment_level': onboardingState.commitmentLevel,
-          if (onboardingState.referralSource != null)
-            'referral_source': onboardingState.referralSource,
-          if (onboardingState.referralInfluencer != null)
-            'referral_influencer': onboardingState.referralInfluencer,
-        },
-      );
-
-      final user = SupabaseService.instance.currentUser;
-
-      if (mounted) {
-        ref.read(onboardingProvider.notifier).completeOnboarding();
-
-        if (user != null) {
-          await RevenueCatService.instance.login(user.id);
-          if (!mounted) return;
-          context.go('/home');
-        } else {
-          // Should not happen once email confirmation is disabled in Supabase,
-          // but kept as a fallback.
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Account created! Please check your email to confirm, then sign in.',
-              ),
-              backgroundColor: AppColors.success,
-              duration: Duration(seconds: 5),
+        data: ref.read(onboardingProvider).signupMetadata(
+              firstName: _firstNameController.text,
+              lastName: _lastNameController.text,
             ),
-          );
-          context.go('/login');
-        }
+      );
+      if (!mounted) return;
+      final session = result.session;
+      if (session == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content:
+              Text('Check your email to confirm your account, then sign in.'),
+        ));
+        context.go('/login');
+        return;
       }
+      await RevenueCatService.instance.login(session.user.id);
+      if (mounted) ref.read(onboardingProvider.notifier).completeOnboarding();
     } on AuthException catch (e) {
-      if (mounted) {
-        String message = 'Could not create account: ${e.message}';
-        if (e.message.contains('already registered') ||
-            e.message.contains('already been registered')) {
-          message = 'This email is already registered. Please sign in instead.';
-        } else if (e.message.contains('weak_password') ||
-            e.message.contains('password')) {
-          message = 'Password is too weak. Please use a stronger password.';
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 8),
-          ),
-        );
+      if (!mounted) return;
+      final reason = e.message.toLowerCase();
+      final existing = e.code == 'user_already_exists' ||
+          e.code == 'email_exists' ||
+          reason.contains('already registered');
+      var message = 'We couldn’t create your account. Please try again.';
+      if (existing) {
+        message = 'This email is already registered. Sign in to continue.';
+      } else if (e.code == 'weak_password' || reason.contains('password')) {
+        message = 'Please choose a stronger password.';
+      } else if (e.statusCode == '429') {
+        message = 'Too many attempts. Please wait a minute and try again.';
+      } else if (reason.contains('database error saving new user')) {
+        message =
+            'We couldn’t save your account. Your answers are still here. Please try again later.';
       }
-    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+        action: existing
+            ? SnackBarAction(
+                label: 'Sign in',
+                onPressed: () {
+                  if (mounted) context.go('/login');
+                })
+            : null,
+        duration: const Duration(seconds: 8),
+      ));
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Something went wrong: $e'),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 8),
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('We couldn’t create your account. Please try again.'),
+        ));
       }
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -317,8 +311,16 @@ class _SignupFormScreenState extends ConsumerState<SignupFormScreen> {
       ),
     ];
     return OnboardingPage(
-      footer: OnboardingButton('Create account & start learning',
-          busy: _isLoading, onPressed: _handleSignup),
+      footer: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (LocalStoreKit.enabled &&
+            ref.watch(onboardingProvider).paywallPassed)
+          TextButton(
+            onPressed: _isLoading ? null : _openSimulatorPreview,
+            child: const Text('Preview Home on Simulator'),
+          ),
+        OnboardingButton('Create account & start learning',
+            busy: _isLoading, onPressed: _handleSignup),
+      ]),
       child: Form(
           key: _formKey,
           child: Column(mainAxisSize: MainAxisSize.min, children: [

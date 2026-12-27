@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/reading_progress.dart';
 import '../../../services/quran_api_service.dart';
@@ -421,13 +422,14 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
   Widget _reader(BuildContext context) {
     final tajweedOn = SurahSettingsService.instance.tajweedEnabled;
     final fontSize = SurahSettingsService.instance.arabicFontSize;
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
         leading: CloseButton(onPressed: () => _askToSave(exit: true)),
         centerTitle: true,
-        backgroundColor: AppColors.richBlack,
-        surfaceTintColor: AppColors.richBlack,
+        backgroundColor:
+            previewAppStyle ? Colors.transparent : AppColors.richBlack,
+        surfaceTintColor:
+            previewAppStyle ? Colors.transparent : AppColors.richBlack,
         elevation: 0,
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -713,25 +715,32 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: isActive
-              ? AppColors.metallicGold.withValues(alpha: 0.06)
-              : AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: isActive ? AppColors.metallicGold : AppColors.glassBorder,
-            width: isActive ? 1.5 : 0.5,
-          ),
-          boxShadow: isActive
-              ? [
-                  BoxShadow(
-                    color: AppColors.metallicGold.withValues(alpha: 0.15),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card.copyWith(
+                color: isActive ? const Color(0xFFFFF8DD) : Colors.white,
+                border: isActive
+                    ? Border.all(color: AppColors.metallicGold, width: 1.5)
+                    : null)
+            : BoxDecoration(
+                color: isActive
+                    ? AppColors.metallicGold.withValues(alpha: 0.06)
+                    : AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(
+                  color:
+                      isActive ? AppColors.metallicGold : AppColors.glassBorder,
+                  width: isActive ? 1.5 : 0.5,
+                ),
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: AppColors.metallicGold.withValues(alpha: 0.15),
+                          blurRadius: 18,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1155,21 +1164,25 @@ class _PlaybackBar extends StatelessWidget {
                   AppSpacing.md,
                 ),
                 child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.deepCharcoal,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(
-                      color: AppColors.metallicGold.withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.metallicGold.withValues(alpha: 0.18),
-                        blurRadius: 24,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
+                  decoration: previewAppStyle
+                      ? AppPage.card
+                      : BoxDecoration(
+                          color: AppColors.deepCharcoal,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          border: Border.all(
+                            color:
+                                AppColors.metallicGold.withValues(alpha: 0.4),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.metallicGold
+                                  .withValues(alpha: 0.18),
+                              blurRadius: 24,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.sm,

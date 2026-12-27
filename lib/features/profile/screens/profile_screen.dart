@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../providers/providers.dart';
 import '../../../services/revenuecat_service.dart';
 import '../../../services/supabase_service.dart';
@@ -20,8 +21,7 @@ class ProfileScreen extends ConsumerWidget {
     final streak = ref.watch(currentStreakProvider);
     final longestStreak = ref.watch(longestStreakProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
         title: const Text('Profile'),
         centerTitle: true,
@@ -398,8 +398,7 @@ class _HelpSupportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(
         title: const Text('Help & Support'),
         centerTitle: true,
@@ -459,11 +458,13 @@ class _HelpSupportPage extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: AppColors.deepCharcoal,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.glassBorder),
-            ),
+            decoration: previewAppStyle
+                ? AppPage.card
+                : BoxDecoration(
+                    color: AppColors.deepCharcoal,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(color: AppColors.glassBorder),
+                  ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -507,11 +508,13 @@ class _HelpSupportPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Container(
         width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.glassBorder),
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.glassBorder),
+              ),
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,

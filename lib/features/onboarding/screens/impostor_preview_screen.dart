@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../impostor/impostor_banner.dart';
-import '../../impostor/round_glass.dart';
 import '../../impostor/swipe_reveal.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_ui.dart';
@@ -28,6 +27,7 @@ class _ImpostorPreviewScreenState extends ConsumerState<ImpostorPreviewScreen> {
         child: SwipeReveal(
           key: ValueKey('preview-$player'),
           compact: true,
+          showSwipeCue: player == 1,
           onChanged: (show, _) {
             if (show || _revealed == player) {
               setState(() => _revealed = show ? player : null);
@@ -51,16 +51,13 @@ class _ImpostorPreviewScreenState extends ConsumerState<ImpostorPreviewScreen> {
     return OnboardingPage(
       footer: OnboardingButton('Continue', onPressed: () {
         setState(() => _revealed = null);
-        ref.read(onboardingProvider.notifier).nextStep();
+        ref
+            .read(onboardingProvider.notifier)
+            .nextStep(fromStep: impostorDemoStep);
       }),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const OnboardingBadge('🥸', size: 64),
-        const SizedBox(height: 18),
-        const OnboardingTitle('Who’s the Impostor?',
-            label: 'Learn your Deen with friends.',
-            detail:
-                'Two players get the same word. The impostor gets only a hint. Can you spot them?'),
-        const SizedBox(height: 24),
+        const OnboardingTitle('Who’s the Impostor?'),
+        const SizedBox(height: 36),
         ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: Row(children: [
@@ -70,14 +67,6 @@ class _ImpostorPreviewScreenState extends ConsumerState<ImpostorPreviewScreen> {
               const SizedBox(width: 8),
               _card(3)
             ])),
-        const SizedBox(height: 20),
-        const OnboardingBody(
-            'Swipe up on a card to peek underneath. Release to hide it.'),
-        const SizedBox(height: 18),
-        const Text('Play anywhere. One phone. Endless laughs.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-                fontWeight: FontWeight.w700, color: OnboardingPalette.ink)),
       ]),
     );
   }
@@ -89,26 +78,35 @@ class _SampleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RoundGlass(
-        radius: 16,
-        tint: const Color(0xEE17130C),
-        child: Container(
-          height: 156,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          child: Column(children: [
-            Expanded(
-                child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text('Player $player',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700)))),
-            const Icon(Icons.keyboard_double_arrow_up_rounded,
-                color: AppColors.softGold, size: 24),
-            const Center(
-                child: SizedBox.square(
-                    dimension: 64, child: ImpostorArt(maskOnly: true))),
-          ]),
-        ));
+    return RepaintBoundary(
+      child: Container(
+        height: MediaQuery.sizeOf(context).height < 660 ? 166 : 206,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF3A3640),
+                Color(0xFF1C1C26),
+                Color(0xFF272437)
+              ]),
+        ),
+        child: Column(children: [
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Player $player',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Colors.white, fontWeight: FontWeight.w700))),
+          const Expanded(
+              child: Center(
+                  child: SizedBox.square(
+                      dimension: 72, child: ImpostorArt(maskOnly: true)))),
+          const Icon(Icons.keyboard_double_arrow_up_rounded,
+              color: AppColors.softGold, size: 28),
+        ]),
+      ),
+    );
   }
 }

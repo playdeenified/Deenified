@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'hold_to_reveal.dart';
 import 'impostor_banner.dart';
 import 'impostor_game.dart';
+import '../../core/constants/app_constants.dart';
 import 'round_glass.dart';
 import 'widgets.dart';
 
@@ -52,7 +53,7 @@ class RoundDashboard extends StatelessWidget {
                   const SizedBox(width: 7),
                   Text('${round.names.length} players',
                       style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w700)),
+                          color: GameColors.text, fontWeight: FontWeight.w700)),
                 ]),
               )),
             ),
@@ -105,7 +106,7 @@ class RoundDashboard extends StatelessWidget {
                               TextSpan(
                                   text: order.first,
                                   style: const TextStyle(
-                                      color: GameColors.yellow)),
+                                      color: GameColors.accent)),
                               const TextSpan(text: ' starts the round'),
                             ]),
                             textAlign: TextAlign.center,
@@ -138,7 +139,7 @@ class RoundDashboard extends StatelessWidget {
                                     TextSpan(
                                         text: '${i + 1}  ',
                                         style: const TextStyle(
-                                            color: GameColors.yellow,
+                                            color: GameColors.accent,
                                             fontWeight: FontWeight.bold)),
                                     TextSpan(text: order[i]),
                                   ])),
@@ -251,8 +252,10 @@ class _RoundTable extends StatelessWidget {
                       ? 16
                       : 14,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
-              shadows: const [Shadow(color: Colors.black, blurRadius: 7)],
+              color: GameColors.text,
+              shadows: previewAppStyle
+                  ? null
+                  : const [Shadow(color: Colors.black, blurRadius: 7)],
             )),
       ),
     );
@@ -322,6 +325,7 @@ class _Avatar extends StatelessWidget {
               ),
               child: RoundGlass(
                 blur: first ? 0 : 9,
+                adaptSurface: !first,
                 tint: first ? Colors.transparent : const Color(0x99332A20),
                 child: Center(
                     child: SizedBox(
@@ -336,7 +340,9 @@ class _Avatar extends StatelessWidget {
                               fontWeight: FontWeight.w900,
                               color: first
                                   ? GameColors.black
-                                  : const Color(0xFFFFE8A6)))),
+                                  : (previewAppStyle
+                                      ? GameColors.text
+                                      : const Color(0xFFFFE8A6))))),
                 )),
               )),
         ),
@@ -360,6 +366,7 @@ class _Avatar extends StatelessWidget {
                   child: Text('$number',
                       style: const TextStyle(
                           fontSize: 12,
+                          color: Colors.white,
                           height: 1.15,
                           fontWeight: FontWeight.w800))),
             ),

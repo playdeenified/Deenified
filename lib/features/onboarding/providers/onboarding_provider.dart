@@ -32,6 +32,46 @@ class OnboardingState {
     this.isComplete = false,
   });
 
+  /// The profile trigger reads top-level keys and checks their allowed values.
+  /// Keep answers without a matching profile category in auth metadata instead
+  /// of changing their meaning or failing the entire signup.
+  Map<String, dynamic> signupMetadata({
+    required String firstName,
+    required String lastName,
+  }) {
+    final data = <String, dynamic>{
+      'first_name': firstName.trim(),
+      'last_name': lastName.trim(),
+      'barriers': barriers,
+      if (practiceTime != null) 'practice_time': practiceTime,
+      if (referralSource != null) 'referral_source': referralSource,
+      if (referralInfluencer != null) 'referral_influencer': referralInfluencer,
+    };
+    final extra = <String, String>{};
+    void profileChoice(String key, String? answer, Set<String> allowed) {
+      if (answer == null) return;
+      if (allowed.contains(answer)) {
+        data[key] = answer;
+      } else {
+        extra[key] = answer;
+      }
+    }
+
+    profileChoice(
+        'user_type', userType, const {'me', 'child', 'family', 'new_muslim'});
+    profileChoice('motivation', motivation,
+        const {'closeness', 'consistency', 'confidence', 'halal_fun'});
+    if (motivation == 'fun_with_friends') data['motivation'] = 'halal_fun';
+    profileChoice('relationship_with_allah', relationshipWithAllah,
+        const {'distant', 'stagnant', 'growing', 'strong'});
+    profileChoice('learning_style', learningStyle,
+        const {'visual', 'auditory', 'kinesthetic'});
+    profileChoice(
+        'commitment_level', commitmentLevel, const {'no_excuses', 'try_best'});
+    if (extra.isNotEmpty) data['onboarding_answers'] = extra;
+    return data;
+  }
+
   OnboardingState copyWith({
     int? currentStep,
     String? userType,
@@ -64,8 +104,12 @@ class OnboardingState {
   }
 }
 
+const int impostorDemoStep = 9;
+const int impostorRulesStep = impostorDemoStep + 1;
+const int planLoadingStep = 13;
+
 /// The last two screens are always the paywall and account creation.
-const int totalOnboardingSteps = 18;
+const int totalOnboardingSteps = 19;
 const int paywallStepIndex = totalOnboardingSteps - 2;
 
 /// Onboarding provider to manage onboarding flow state
@@ -80,7 +124,9 @@ class Onboarding extends _$Onboarding {
   /// HARD GATE: cannot advance past the paywall without a verified
   /// purchase/restore. This single gate is what makes the paywall
   /// unskippable — even a double-tap lands on the paywall and stops there.
-  void nextStep() {
+  void nextStep({int? fromStep}) {
+    // A control on the outgoing animated page may still have an active touch.
+    if (fromStep != null && state.currentStep != fromStep) return;
     if (state.currentStep == paywallStepIndex && !state.paywallPassed) {
       return;
     }

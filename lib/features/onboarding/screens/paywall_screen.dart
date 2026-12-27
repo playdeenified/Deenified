@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../services/revenuecat_service.dart';
+import '../../../services/local_storekit.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_ui.dart';
 
@@ -37,7 +38,19 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
+  Map<String, String> _localPrices = const {};
+
   Future<void> _loadOfferings() async {
+    if (LocalStoreKit.enabled) {
+      final prices = await LocalStoreKit.prices();
+      if (mounted) {
+        setState(() {
+          _localPrices = prices;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     final offering = await RevenueCatService.instance.getCurrentOffering();
 
     if (mounted) {
@@ -63,6 +76,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
+  bool get _localStoreUnavailable =>
+      LocalStoreKit.enabled && _localPrices.isEmpty;
+
   /// Get the Package for the currently selected plan
   Package? get _selectedPackage {
     try {
@@ -80,6 +96,12 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
   /// Get a package's price string by type, with fallback
   String _priceFor(PackageType type) {
+    if (LocalStoreKit.enabled) {
+      return _localPrices[type == PackageType.annual
+              ? LocalStoreKit.yearly
+              : LocalStoreKit.monthly] ??
+          'Unavailable';
+    }
     try {
       return _packages
           .firstWhere((p) => p.packageType == type)
@@ -90,7 +112,35 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     }
   }
 
+  Future<void> _handleTestPlan({required bool restore}) async {
+    if (_isPurchasing || _localPrices.isEmpty) return;
+    setState(() => _isPurchasing = true);
+    try {
+      final active = restore
+          ? await LocalStoreKit.current() != null
+          : await LocalStoreKit.purchase(_selectedPlan == 'yearly'
+              ? LocalStoreKit.yearly
+              : LocalStoreKit.monthly);
+      if (!mounted) return;
+      if (active) {
+        ref.read(onboardingProvider.notifier).markPaywallPassed();
+        ref.read(onboardingProvider.notifier).nextStep();
+      } else if (restore) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No active StoreKit test subscription found.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not verify the StoreKit test subscription.')));
+      }
+    } finally {
+      if (mounted) setState(() => _isPurchasing = false);
+    }
+  }
+
   Future<void> _handlePurchase() async {
+    if (LocalStoreKit.enabled) return _handleTestPlan(restore: false);
     final pkg = _selectedPackage;
     if (pkg == null) {
       if (mounted) {
@@ -148,6 +198,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   Future<void> _handleRestore() async {
+    if (LocalStoreKit.enabled) return _handleTestPlan(restore: true);
     setState(() => _isPurchasing = true);
 
     try {
@@ -264,7 +315,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
 
       // Restore Purchases
       TextButton(
-        onPressed: _isPurchasing ? null : _handleRestore,
+        onPressed:
+            _isPurchasing || _localStoreUnavailable ? null : _handleRestore,
         child: const Text(
           'Restore Purchases',
           style: TextStyle(
@@ -320,16 +372,24 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const OnboardingTitle('Unlock Full Access',
+            OnboardingTitle('Unlock Full Access',
+                label: LocalStoreKit.enabled
+                    ? 'StoreKit test · Simulator only'
+                    : null,
                 detail: 'Start your journey with the Qur\'an today.'),
             const SizedBox(height: 18),
             OnboardingCard(child: Column(children: benefits)),
             const SizedBox(height: 16),
             ...plans,
+            if (!_isLoading && _localStoreUnavailable)
+              const OnboardingBody(
+                  'Local plans unavailable. Relaunch the StoreKit test.'),
             const SizedBox(height: 18),
             OnboardingButton('Subscribe now',
                 busy: _isPurchasing,
-                onPressed: _isLoading ? null : _handlePurchase),
+                onPressed: _isLoading || _localStoreUnavailable
+                    ? null
+                    : _handlePurchase),
             const SizedBox(height: 18),
             ...legal,
           ]),

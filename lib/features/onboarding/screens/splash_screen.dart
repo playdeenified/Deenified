@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
 import '../../../services/revenuecat_service.dart';
@@ -77,8 +78,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: Center(
         child: AnimatedBuilder(
           animation: _controller,
@@ -94,39 +94,43 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Logo
-              Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.metallicGold,
-                      AppColors.softGold,
+              if (previewAppStyle)
+                Image.asset('assets/images/welcome_bear.png', height: 170)
+              else
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.metallicGold,
+                        AppColors.softGold,
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.metallicGold.withValues(alpha: 0.5),
+                        blurRadius: 30,
+                        spreadRadius: 5,
+                      ),
                     ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.metallicGold.withValues(alpha: 0.5),
-                      blurRadius: 30,
-                      spreadRadius: 5,
-                    ),
-                  ],
+                  child: const Icon(
+                    Icons.auto_stories,
+                    size: 60,
+                    color: AppColors.richBlack,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.auto_stories,
-                  size: 60,
-                  color: AppColors.richBlack,
-                ),
-              ),
               const SizedBox(height: AppSpacing.xl),
               // App Name
               Text(
                 'Deenified',
                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.metallicGold,
+                      color: previewAppStyle
+                          ? AppColors.textPrimary
+                          : AppColors.metallicGold,
                     ),
               ),
               const SizedBox(height: AppSpacing.xs),

@@ -79,7 +79,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
             child: Container(
               height: 72,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.55),
+                color:
+                    Colors.white.withValues(alpha: previewAppStyle ? .94 : .55),
                 borderRadius: BorderRadius.circular(40),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.65),
@@ -184,18 +185,21 @@ class _NavButton extends StatelessWidget {
             AnimatedContainer(
               duration: const Duration(milliseconds: 280),
               curve: Curves.easeOutCubic,
-              width: 38,
+              width: previewAppStyle ? 54 : 38,
               height: 38,
               decoration: BoxDecoration(
                 color: active
-                    ? AppColors.softGold.withValues(alpha: 0.45)
+                    ? (previewAppStyle
+                        ? AppColors.metallicGold
+                        : AppColors.softGold.withValues(alpha: 0.45))
                     : Colors.transparent,
-                shape: BoxShape.circle,
+                shape: previewAppStyle ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius:
+                    previewAppStyle ? BorderRadius.circular(19) : null,
                 boxShadow: active
                     ? [
                         BoxShadow(
-                          color:
-                              AppColors.metallicGold.withValues(alpha: 0.25),
+                          color: AppColors.metallicGold.withValues(alpha: 0.25),
                           blurRadius: 12,
                           spreadRadius: 0,
                         ),
@@ -209,9 +213,7 @@ class _NavButton extends StatelessWidget {
                   active ? item.activeIcon : item.icon,
                   key: ValueKey(active),
                   size: 22,
-                  color: active
-                      ? AppColors.heroBlack
-                      : AppColors.textTertiary,
+                  color: active ? AppColors.heroBlack : AppColors.textTertiary,
                 ),
               ),
             ),
@@ -222,8 +224,7 @@ class _NavButton extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 11,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color:
-                    active ? AppColors.textPrimary : AppColors.textTertiary,
+                color: active ? AppColors.textPrimary : AppColors.textTertiary,
               ),
               child: Text(item.label),
             ),

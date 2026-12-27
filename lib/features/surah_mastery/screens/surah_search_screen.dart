@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../providers/providers.dart';
 
 /// Dedicated search screen for finding a Surah by name (English, Arabic,
@@ -40,8 +41,10 @@ class _SurahSearchScreenState extends ConsumerState<SurahSearchScreen> {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return surahs;
     return surahs.where((s) {
-      final name = (s['name_english'] ?? s['name'] ?? '').toString().toLowerCase();
-      final translit = (s['name_transliteration'] ?? '').toString().toLowerCase();
+      final name =
+          (s['name_english'] ?? s['name'] ?? '').toString().toLowerCase();
+      final translit =
+          (s['name_transliteration'] ?? '').toString().toLowerCase();
       final arabic = (s['name_arabic'] ?? '').toString();
       final translation = (s['translation'] ?? s['english_meaning'] ?? '')
           .toString()
@@ -59,8 +62,7 @@ class _SurahSearchScreenState extends ConsumerState<SurahSearchScreen> {
   Widget build(BuildContext context) {
     final surahsAsync = ref.watch(surahsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         child: Column(
           children: [
@@ -103,8 +105,7 @@ class _SurahSearchScreenState extends ConsumerState<SurahSearchScreen> {
                     itemCount: results.length,
                     separatorBuilder: (_, __) =>
                         const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (context, i) =>
-                        _ResultCard(data: results[i]),
+                    itemBuilder: (context, i) => _ResultCard(data: results[i]),
                   );
                 },
                 loading: () => const Center(
@@ -186,18 +187,20 @@ class _SearchBar extends StatelessWidget {
           Expanded(
             child: Container(
               height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.deepCharcoal,
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: AppColors.glassBorder),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
+              decoration: previewAppStyle
+                  ? AppPage.card
+                  : BoxDecoration(
+                      color: AppColors.deepCharcoal,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: AppColors.glassBorder),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(
                 children: [
@@ -337,18 +340,20 @@ class _ResultCard extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.glassBorder),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.glassBorder),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
         child: Row(
           children: [
             SizedBox(

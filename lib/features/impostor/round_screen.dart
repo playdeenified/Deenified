@@ -251,7 +251,7 @@ class _RoundScreenState extends State<RoundScreen>
                       value: (_player + (_ready ? 1 : 0)) / _round.names.length,
                       minHeight: 5,
                       borderRadius: BorderRadius.circular(5),
-                      color: GameColors.yellow,
+                      color: GameColors.accent,
                       backgroundColor: GameColors.edge),
                 ],
               ),

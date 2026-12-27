@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 
 class AcknowledgementsScreen extends StatelessWidget {
   const AcknowledgementsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       appBar: AppBar(title: const Text('Acknowledgements')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -58,8 +58,8 @@ class AcknowledgementsScreen extends StatelessWidget {
   }
 
   Widget _sourceLink(String title, String url) => TextButton(
-    onPressed: () =>
-        launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-    child: Text(title),
-  );
+        onPressed: () =>
+            launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        child: Text(title),
+      );
 }

@@ -17,6 +17,7 @@ class ImpostorBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     return RoundGlass(
+        adaptSurface: false,
         radius: compact ? 16 : 24,
         tint: const Color(0xF20E0E10),
         child: Material(

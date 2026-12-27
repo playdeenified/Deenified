@@ -25,6 +25,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_fonts/src/google_fonts_base.dart' as fonts;
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 class _Backend extends ActivityBackend {
   @override
@@ -127,6 +128,7 @@ Future<(GoRouter, _ReaderAudio)> _openReaderApp(WidgetTester tester) async {
     readingUserProvider.overrideWithValue('reader'),
     readerAudioProvider.overrideWithValue(audio),
     readerApiProvider.overrideWithValue(_ReaderApi()),
+    currentUserProvider.overrideWithValue(null),
     userProfileProvider.overrideWith(_Profile.new),
     surahsProvider.overrideWith((ref) async => []),
     activityProvider.overrideWith(() => ActivityController(
@@ -177,10 +179,31 @@ void main() {
         .setMockMessageHandler('flutter/assets', null);
   });
 
+  test('Home uses the profile first name, then the trimmed account name',
+      () async {
+    const user = User(
+        id: 'reader',
+        appMetadata: {},
+        userMetadata: {'first_name': '  Amal  '},
+        aud: 'authenticated',
+        createdAt: '');
+    final container = ProviderContainer(overrides: [
+      currentUserProvider.overrideWithValue(user),
+      userProfileProvider.overrideWith(_Profile.new),
+    ]);
+    addTearDown(container.dispose);
+    final subscription = container.listen(homeFirstNameProvider, (_, __) {});
+    expect(subscription.read(), 'Amal');
+    await container.read(userProfileProvider.future);
+    expect(subscription.read(), 'Test');
+  });
+
   testWidgets(
       'Home returns to the exact reading offset and expanded ayah, Back can forget the verse',
       (tester) async {
     final (router, audio) = await _openReaderApp(tester);
+    expect(find.text('Assalamu alaykum, Test'), findsOneWidget);
+    expect(find.text('Friend'), findsNothing);
     expect(find.text('START HERE'), findsOneWidget);
     expect(find.text('Begin your journey with the Qur’an'), findsOneWidget);
     router.push('/surah/2/read', extra: 'Al-Baqarah');
@@ -327,6 +350,7 @@ void main() {
           inLearningArea: () => true,
         ),
       ),
+      currentUserProvider.overrideWithValue(null),
       userProfileProvider.overrideWith(_Profile.new),
       surahsProvider.overrideWith((ref) async => []),
     ]);
@@ -393,6 +417,7 @@ void main() {
             inLearningArea: () => true,
           ),
         ),
+        currentUserProvider.overrideWithValue(null),
         userProfileProvider.overrideWith(_Profile.new),
         surahsProvider.overrideWith((ref) async => []),
       ],

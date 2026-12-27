@@ -84,6 +84,7 @@ class _HoldToRevealState extends State<HoldToReveal>
           if (_pointer == event.pointer) _cancel();
         },
         child: RoundGlass(
+          adaptSurface: false,
           radius: 22,
           tint: const Color(0x804F0A1B),
           child: SizedBox(

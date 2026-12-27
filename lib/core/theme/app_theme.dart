@@ -48,6 +48,7 @@ class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        scrolledUnderElevation: previewAppStyle ? 0 : null,
         iconTheme: IconThemeData(color: AppColors.textPrimary),
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
@@ -83,7 +84,8 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.deepCharcoal,
-        elevation: 0,
+        elevation: previewAppStyle ? 6 : 0,
+        shadowColor: previewAppStyle ? const Color(0x30525890) : null,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           side: const BorderSide(color: AppColors.glassBorder, width: 0.5),
@@ -126,19 +128,22 @@ class AppTheme {
   static TextTheme get _textTheme {
     return TextTheme(
       // Display - Playfair Display for special occasions
-      displayLarge: GoogleFonts.playfairDisplay(
+      displayLarge:
+          (previewAppStyle ? GoogleFonts.outfit : GoogleFonts.playfairDisplay)(
         fontSize: 57,
-        fontWeight: FontWeight.w400,
+        fontWeight: previewAppStyle ? FontWeight.w800 : FontWeight.w400,
         color: AppColors.textPrimary,
       ),
-      displayMedium: GoogleFonts.playfairDisplay(
+      displayMedium:
+          (previewAppStyle ? GoogleFonts.outfit : GoogleFonts.playfairDisplay)(
         fontSize: 45,
-        fontWeight: FontWeight.w400,
+        fontWeight: previewAppStyle ? FontWeight.w800 : FontWeight.w400,
         color: AppColors.textPrimary,
       ),
-      displaySmall: GoogleFonts.playfairDisplay(
+      displaySmall:
+          (previewAppStyle ? GoogleFonts.outfit : GoogleFonts.playfairDisplay)(
         fontSize: 36,
-        fontWeight: FontWeight.w400,
+        fontWeight: previewAppStyle ? FontWeight.w800 : FontWeight.w400,
         color: AppColors.textPrimary,
       ),
       // Headlines - Outfit

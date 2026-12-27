@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../core/router/app_router.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../services/revenuecat_service.dart';
+import '../../../services/local_storekit.dart';
 import '../../../providers/providers.dart';
 
 /// Standalone paywall shown when a returning user's subscription has expired.
@@ -33,7 +35,19 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
     _loadOfferings();
   }
 
+  Map<String, String> _localPrices = const {};
+
   Future<void> _loadOfferings() async {
+    if (LocalStoreKit.enabled) {
+      final prices = await LocalStoreKit.prices();
+      if (mounted) {
+        setState(() {
+          _localPrices = prices;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     final offering = await RevenueCatService.instance.getCurrentOffering();
 
     if (mounted) {
@@ -70,6 +84,12 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
   }
 
   String _priceFor(PackageType type) {
+    if (LocalStoreKit.enabled) {
+      return _localPrices[type == PackageType.annual
+              ? LocalStoreKit.yearly
+              : LocalStoreKit.monthly] ??
+          'Unavailable';
+    }
     try {
       return _packages
           .firstWhere((p) => p.packageType == type)
@@ -80,7 +100,34 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
     }
   }
 
+  Future<void> _handleTestPlan({required bool restore}) async {
+    if (_isPurchasing || _localPrices.isEmpty) return;
+    setState(() => _isPurchasing = true);
+    try {
+      final active = restore
+          ? await LocalStoreKit.current() != null
+          : await LocalStoreKit.purchase(_selectedPlan == 'yearly'
+              ? LocalStoreKit.yearly
+              : LocalStoreKit.monthly);
+      if (!mounted) return;
+      if (active) {
+        context.go(AppRoutes.home);
+      } else if (restore) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No active StoreKit test subscription found.')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not verify the StoreKit test subscription.')));
+      }
+    } finally {
+      if (mounted) setState(() => _isPurchasing = false);
+    }
+  }
+
   Future<void> _handlePurchase() async {
+    if (LocalStoreKit.enabled) return _handleTestPlan(restore: false);
     final pkg = _selectedPackage;
     if (pkg == null) {
       if (mounted) {
@@ -135,6 +182,7 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
   }
 
   Future<void> _handleRestore() async {
+    if (LocalStoreKit.enabled) return _handleTestPlan(restore: true);
     setState(() => _isPurchasing = true);
 
     try {
@@ -185,8 +233,7 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -373,8 +420,12 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
       children: [
         Material(
           color: isSelected
-              ? AppColors.metallicGold.withValues(alpha: 0.08)
+              ? (previewAppStyle
+                  ? const Color(0xFFFFF8E0)
+                  : AppColors.metallicGold.withValues(alpha: 0.08))
               : AppColors.deepCharcoal,
+          elevation: previewAppStyle ? 6 : 0,
+          shadowColor: const Color(0x30525890),
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
             onTap: onTap,

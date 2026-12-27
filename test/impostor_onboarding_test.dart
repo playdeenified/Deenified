@@ -1,5 +1,6 @@
 import 'package:deenified/features/onboarding/providers/onboarding_provider.dart';
 import 'package:deenified/features/onboarding/screens/impostor_preview_screen.dart';
+import 'package:deenified/features/onboarding/screens/impostor_rules_screen.dart';
 import 'package:deenified/features/onboarding/screens/onboarding_flow_screen.dart';
 import 'package:deenified/features/onboarding/screens/referral_influencer_screen.dart';
 import 'package:deenified/features/onboarding/screens/referral_source_screen.dart';
@@ -16,13 +17,14 @@ void main() {
       (tester) async {
     await _open(tester, width: 430, height: 932);
     expect(find.text('Your Deen.\nSimplified.'), findsOneWidget);
-    expect(find.byType(GlassMosque), findsOneWidget);
+    expect(find.byType(GlassMosque), findsNothing);
+    expect(find.text('Assalamu alaikum!'), findsOneWidget);
     expect(
         tester
             .widget<LinearProgressIndicator>(
                 find.byType(LinearProgressIndicator))
             .value,
-        1 / 18);
+        1 / 19);
     await _tap(tester, 'BEGIN MY JOURNEY');
     expect(find.text('Who are you learning for?'), findsOneWidget);
     expect(find.byType(GlassMosque), findsOneWidget);
@@ -31,8 +33,7 @@ void main() {
     expect(find.text('Begin my journey'), findsOneWidget);
   });
 
-  testWidgets('preview follows referral source and goes directly to influencer',
-      (tester) async {
+  testWidgets('demo leads to rules and then influencer', (tester) async {
     final flow = await _open(tester);
     flow.goToStep(8);
     await tester.pumpAndSettle();
@@ -45,8 +46,10 @@ void main() {
             .widget<LinearProgressIndicator>(
                 find.byType(LinearProgressIndicator))
             .value,
-        10 / 18);
-    expect(find.textContaining('Swipe up on a card'), findsOneWidget);
+        10 / 19);
+    expect(find.textContaining('Swipe up on a card'), findsNothing);
+    expect(find.text('Who’s the Impostor?'), findsOneWidget);
+    expect(find.textContaining('Two players get'), findsNothing);
     for (final player in [1, 2, 3]) {
       final card = find.byKey(ValueKey('preview-$player'));
       final gesture = await tester.startGesture(tester.getCenter(card));
@@ -75,11 +78,34 @@ void main() {
       await tester.pumpAndSettle();
     }
     await _tap(tester, 'CONTINUE');
-    expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
+    expect(find.byType(ImpostorRulesScreen), findsOneWidget);
+    expect(find.textContaining('Two players get'), findsOneWidget);
+    expect(find.textContaining('The Impostor gets'), findsOneWidget);
+    expect(find.text('Continue'), findsNothing);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     _expectHidden();
     await _tap(tester, 'CONTINUE');
+    await _tap(tester, 'Sounds fun!');
+    expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
+  });
+
+  testWidgets('Sounds fun advances once with a single tap', (tester) async {
+    final flow = await _open(tester);
+    flow.goToStep(impostorRulesStep);
+    await tester.pumpAndSettle();
+    expect(find.text('Hold to continue'), findsNothing);
+    final button =
+        tester.widget<OnboardingButton>(find.byType(OnboardingButton));
+    await tester.tap(find.text('Sounds fun!'));
+    // The outgoing page can receive a second tap during the transition.
+    button.onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImpostorRulesScreen), findsOneWidget);
+    await _tap(tester, 'Sounds fun!');
     expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
   });
 
@@ -103,6 +129,7 @@ void main() {
     _expectHidden();
     await gesture.cancel();
     await _tap(tester, 'CONTINUE');
+    await _tap(tester, 'Sounds fun!');
     expect(find.byType(ReferralInfluencerScreen), findsOneWidget);
   });
 
@@ -118,7 +145,7 @@ void main() {
     await _tap(tester, goal);
     await _tap(tester, 'CONTINUE');
     expect(find.text(goal), findsNothing);
-    flow.goToStep(15);
+    flow.goToStep(16);
     await tester.pumpAndSettle();
     expect(find.text(goal), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
@@ -145,7 +172,7 @@ void main() {
   testWidgets('the shifted plan loading step still advances exactly once',
       (tester) async {
     final flow = await _open(tester);
-    flow.goToStep(12);
+    flow.goToStep(13);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Building your plan...'), findsOneWidget);
@@ -203,6 +230,7 @@ void main() {
         isNotNull);
     await _tap(tester, 'Continue');
     await _tap(tester, 'Continue');
+    await _tap(tester, 'Sounds fun!');
     final field = find.byType(TextField);
     await tester.ensureVisible(field);
     await tester.showKeyboard(field);
@@ -218,7 +246,7 @@ void main() {
     await tester.enterText(field, '@sample');
     await _tap(tester, 'Continue');
     expect(container.read(onboardingProvider).referralInfluencer, '@sample');
-    expect(container.read(onboardingProvider).currentStep, 11);
+    expect(container.read(onboardingProvider).currentStep, 12);
   });
 }
 

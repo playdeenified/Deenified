@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/app_page.dart';
 import '../../../core/constants/daily_verses.dart';
 import '../../../core/router/app_router.dart';
 import '../../../providers/providers.dart';
@@ -25,7 +26,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // This route is reached only after the usual sign-in and access checks.
     WidgetsBinding.instance.addPostFrameCallback((_) => _recoverReading());
   }
 
@@ -47,11 +47,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userAsync = ref.watch(userProfileProvider);
+    final firstName = ref.watch(homeFirstNameProvider);
+    final lastName = ref.watch(userProfileProvider).valueOrNull?['last_name'];
     final surahsAsync = ref.watch(surahsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.richBlack,
+    return AppPage(
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
@@ -63,7 +63,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 AppSpacing.lg,
                 AppSpacing.md,
               ),
-              sliver: SliverToBoxAdapter(child: _TopBar(userAsync: userAsync)),
+              sliver: SliverToBoxAdapter(
+                  child: _TopBar(
+                      firstName: firstName,
+                      lastName: lastName is String ? lastName.trim() : '')),
             ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -107,20 +110,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 // ---------------------------------------------------------------------------
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.userAsync});
+  const _TopBar({required this.firstName, required this.lastName});
 
-  final AsyncValue<Map<String, dynamic>?> userAsync;
+  final String firstName;
+  final String lastName;
 
   @override
   Widget build(BuildContext context) {
-    final user = userAsync.valueOrNull;
-    final firstName =
-        (user?['first_name'] as String?)?.trim().isNotEmpty == true
-            ? user!['first_name'] as String
-            : 'Friend';
-    final lastName = (user?['last_name'] as String?)?.trim().isNotEmpty == true
-        ? user!['last_name'] as String
-        : '';
     final initials = _initials(firstName, lastName);
 
     return Row(
@@ -159,30 +155,21 @@ class _TopBar extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "Assalamu 'Alaikum",
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                firstName,
-                style: GoogleFonts.outfit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  height: 1.1,
-                ),
-              ),
-            ],
+          child: Text(
+            firstName.isEmpty
+                ? 'Assalamu alaykum'
+                : 'Assalamu alaykum, $firstName',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+              height: 1.12,
+            ),
           ),
         ),
+        const SizedBox(width: AppSpacing.sm),
         _CircleIconButton(
           icon: Icons.search,
           onTap: () => context.push(AppRoutes.surahSearch),
@@ -192,8 +179,8 @@ class _TopBar extends StatelessWidget {
   }
 
   String _initials(String first, String last) {
-    final f = first.isNotEmpty ? first[0].toUpperCase() : '';
-    final l = last.isNotEmpty ? last[0].toUpperCase() : '';
+    final f = first.isNotEmpty ? first.characters.first.toUpperCase() : '';
+    final l = last.isNotEmpty ? last.characters.first.toUpperCase() : '';
     final result = '$f$l';
     return result.isEmpty ? '🌙' : result;
   }
@@ -508,17 +495,19 @@ class _StatCard extends StatelessWidget {
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
       ),
-      decoration: BoxDecoration(
-        color: AppColors.deepCharcoal,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: previewAppStyle
+          ? AppPage.card
+          : BoxDecoration(
+              color: AppColors.deepCharcoal,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
       child: Row(
         children: [
           leading,
@@ -765,17 +754,19 @@ class _SurahCard extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        decoration: BoxDecoration(
-          color: AppColors.deepCharcoal,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: previewAppStyle
+            ? AppPage.card
+            : BoxDecoration(
+                color: AppColors.deepCharcoal,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
         child: Row(
           children: [
             _SurahNumberBadge(number: id),

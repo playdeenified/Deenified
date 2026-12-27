@@ -2,18 +2,23 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_constants.dart';
+import '../../shared/widgets/app_page.dart';
+
 /// A clipped blur and a directional reflection, shared across Impostor.
 class RoundGlass extends StatelessWidget {
   const RoundGlass({
     super.key,
     required this.child,
     this.radius = 1000,
+    this.adaptSurface = true,
     this.blur = 12,
     this.rimOpacity = 1,
     this.gradientOpacity = 1,
     this.tint = const Color(0x33282420),
   });
   final Widget child;
+  final bool adaptSurface;
   final double radius;
   final double blur;
   final double rimOpacity;
@@ -33,26 +38,36 @@ class RoundGlass extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          enabled: blur > 0,
-          filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: CustomPaint(
-            foregroundPainter: _GlassRim(radius, rimOpacity),
-            child: ColoredBox(
-                color: tint,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: gradientOpacity == 1
-                        ? _reflection
-                        : _reflection.scale(gradientOpacity),
-                  ),
-                  child: child,
-                )),
-          ),
-        ),
+  Widget build(BuildContext context) {
+    if (previewAppStyle && adaptSurface) {
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        decoration:
+            AppPage.card.copyWith(borderRadius: BorderRadius.circular(radius)),
+        child: child,
       );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        enabled: blur > 0,
+        filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: CustomPaint(
+          foregroundPainter: _GlassRim(radius, rimOpacity),
+          child: ColoredBox(
+              color: tint,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: gradientOpacity == 1
+                      ? _reflection
+                      : _reflection.scale(gradientOpacity),
+                ),
+                child: child,
+              )),
+        ),
+      ),
+    );
+  }
 }
 
 class _GlassRim extends CustomPainter {

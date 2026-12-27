@@ -59,7 +59,7 @@ class _SwipeRevealState extends State<SwipeReveal>
   // Move just the cover, without rendering a role or counting a view.
   Future<void> _playSwipeCue() async {
     _cueActive = true;
-    await _lift.animateTo(34 / _travel,
+    await _lift.animateTo((widget.compact ? 17 : 34) / _travel,
         duration: const Duration(milliseconds: 1400),
         curve: const Interval(.32, 1, curve: Curves.easeInOutCubic));
     await _lift.animateBack(0,
@@ -76,7 +76,9 @@ class _SwipeRevealState extends State<SwipeReveal>
 
   void _startDrag(DragDownDetails details) {
     // Pick up from the current position if the player swipes mid-cue.
-    _pickupOffset = _cueActive ? _lift.value * _travel : 0.0;
+    _pickupOffset =
+        (_cueActive || widget.compact) ? _lift.value * _travel : 0.0;
+    if (widget.compact) _lift.stop();
     _stopCue();
     _origin = details.globalPosition;
   }
@@ -110,8 +112,8 @@ class _SwipeRevealState extends State<SwipeReveal>
     _setVisible(false);
     if (_lift.value > 0 && !_lift.isAnimating) {
       _lift.animateTo(0,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic);
+          duration: Duration(milliseconds: widget.compact ? 340 : 180),
+          curve: widget.compact ? Curves.easeOutQuart : Curves.easeOutCubic);
     }
   }
 
@@ -122,10 +124,12 @@ class _SwipeRevealState extends State<SwipeReveal>
       return;
     }
     final delta = start - details.globalPosition;
-    final dy = delta.dy > delta.dx.abs() ? delta.dy : 0.0;
+    // The vertical recognizer has already won the gesture. A small diagonal
+    // movement should not snap a partially lifted sample back to zero.
+    final dy = widget.compact || delta.dy > delta.dx.abs() ? delta.dy : 0.0;
     _lift.value = ((dy + _pickupOffset) / _travel).clamp(0.0, 1.0);
     // Keep small accidental movements private, even to screen readers.
-    _setVisible(dy > (widget.compact ? 18 : 36));
+    _setVisible(widget.compact ? dy > 0 && _lift.value > .16 : dy > 36);
   }
 
   void _accessibleReveal() {
@@ -163,9 +167,12 @@ class _SwipeRevealState extends State<SwipeReveal>
             child: Stack(
               fit: StackFit.passthrough,
               children: [
-                const Positioned.fill(
-                    child: ColoredBox(color: Color(0x3D241D0F))),
-                if (widget.showSwipeCue)
+                Positioned.fill(
+                    child: ColoredBox(
+                        color: widget.compact
+                            ? const Color(0xFFFFD531)
+                            : const Color(0x3D241D0F))),
+                if (widget.showSwipeCue && !widget.compact)
                   Positioned(
                     left: 0,
                     right: 0,
