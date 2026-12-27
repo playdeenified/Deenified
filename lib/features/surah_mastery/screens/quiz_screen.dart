@@ -326,20 +326,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                       child: AnimatedContainer(
                         duration: AppDurations.fast,
                         padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: previewAppStyle
-                            ? AppPage.card.copyWith(
-                                color: Color.alphaBlend(bgColor, Colors.white),
-                                border: borderColor == AppColors.glassBorder
-                                    ? null
-                                    : Border.all(color: borderColor, width: 2),
-                              )
-                            : BoxDecoration(
-                                color: bgColor,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.md),
-                                border:
-                                    Border.all(color: borderColor, width: 2),
-                              ),
+                        decoration: AppPage.card.copyWith(
+                            color: Color.alphaBlend(bgColor, Colors.white),
+                            border: borderColor == AppColors.glassBorder
+                                ? null
+                                : Border.all(color: borderColor, width: 2)),
                         child: Row(
                           children: [
                             Container(
@@ -358,9 +349,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                                   style: TextStyle(
                                     color: isSelected
                                         ? AppColors.richBlack
-                                        : (previewAppStyle
-                                            ? AppColors.textSecondary
-                                            : borderColor),
+                                        : AppColors.textSecondary,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

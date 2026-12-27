@@ -1,11 +1,11 @@
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../constants/app_constants.dart';
 
-/// Premium Islamic Luxury theme using FlexColorScheme
-/// Following the Black & Gold design system
+/// Light theme shared by Deenified screens.
 class AppTheme {
   AppTheme._();
 
@@ -45,10 +45,11 @@ class AppTheme {
         elevation: 0,
       ),
       appBarTheme: const AppBarTheme(
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        scrolledUnderElevation: previewAppStyle ? 0 : null,
+        scrolledUnderElevation: 0,
         iconTheme: IconThemeData(color: AppColors.textPrimary),
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
@@ -84,8 +85,8 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.deepCharcoal,
-        elevation: previewAppStyle ? 6 : 0,
-        shadowColor: previewAppStyle ? const Color(0x30525890) : null,
+        elevation: 6,
+        shadowColor: const Color(0x30525890),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           side: const BorderSide(color: AppColors.glassBorder, width: 0.5),
@@ -124,26 +125,23 @@ class AppTheme {
     );
   }
 
-  /// Text theme using Outfit (primary) and Playfair Display (accent)
+  /// Outfit text styles for headings and body text.
   static TextTheme get _textTheme {
     return TextTheme(
-      // Display - Playfair Display for special occasions
-      displayLarge:
-          (previewAppStyle ? GoogleFonts.outfit : GoogleFonts.playfairDisplay)(
+      // Display headings
+      displayLarge: GoogleFonts.outfit(
         fontSize: 57,
-        fontWeight: previewAppStyle ? FontWeight.w800 : FontWeight.w400,
+        fontWeight: FontWeight.w800,
         color: AppColors.textPrimary,
       ),
-      displayMedium:
-          (previewAppStyle ? GoogleFonts.outfit : GoogleFonts.playfairDisplay)(
+      displayMedium: GoogleFonts.outfit(
         fontSize: 45,
-        fontWeight: previewAppStyle ? FontWeight.w800 : FontWeight.w400,
+        fontWeight: FontWeight.w800,
         color: AppColors.textPrimary,
       ),
-      displaySmall:
-          (previewAppStyle ? GoogleFonts.outfit : GoogleFonts.playfairDisplay)(
+      displaySmall: GoogleFonts.outfit(
         fontSize: 36,
-        fontWeight: previewAppStyle ? FontWeight.w800 : FontWeight.w400,
+        fontWeight: FontWeight.w800,
         color: AppColors.textPrimary,
       ),
       // Headlines - Outfit

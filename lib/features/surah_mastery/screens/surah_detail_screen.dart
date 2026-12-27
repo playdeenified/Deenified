@@ -45,10 +45,8 @@ class SurahDetailScreen extends ConsumerWidget {
         SliverAppBar(
           expandedHeight: 260,
           pinned: true,
-          backgroundColor:
-              previewAppStyle ? Colors.transparent : AppColors.richBlack,
-          surfaceTintColor:
-              previewAppStyle ? Colors.transparent : AppColors.richBlack,
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
           leading: Padding(
             padding: const EdgeInsets.all(AppSpacing.sm),

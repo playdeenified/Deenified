@@ -40,7 +40,8 @@ class SurahListScreen extends ConsumerWidget {
               sliver: _SurahSliverList(surahsAsync: surahsAsync),
             ),
             SliverToBoxAdapter(
-              child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
+              child:
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom + 16),
             ),
           ],
         ),
@@ -200,19 +201,7 @@ class _SurahCard extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        decoration: previewAppStyle
-            ? AppPage.card
-            : BoxDecoration(
-                color: AppColors.deepCharcoal,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
+        decoration: AppPage.card,
         child: Row(
           children: [
             SurahNumberBadge(number: id),
@@ -317,7 +306,7 @@ class _SurahCard extends StatelessWidget {
                   arabic,
                   style: GoogleFonts.amiri(
                     fontSize: 22,
-                    color: AppColors.metallicGold,
+                    color: AppColors.darkGold,
                     height: 1.2,
                   ),
                 ),

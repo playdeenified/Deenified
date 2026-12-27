@@ -94,32 +94,10 @@ class ContentCard extends StatelessWidget {
         duration: AppDurations.fast,
         margin: margin ?? const EdgeInsets.only(bottom: AppSpacing.sm),
         padding: padding ?? const EdgeInsets.all(AppSpacing.md),
-        decoration: previewAppStyle
-            ? AppPage.card.copyWith(
-                border: selected
-                    ? Border.all(color: AppColors.metallicGold, width: 2)
-                    : null)
-            : BoxDecoration(
-                // Selected = pale GOLD wash (never cream). Unselected = white.
-                color: selected
-                    ? AppColors.metallicGold.withValues(alpha: 0.08)
-                    : AppColors.deepCharcoal,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(
-                  color:
-                      selected ? AppColors.metallicGold : AppColors.glassBorder,
-                  width: selected ? 2 : 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: selected
-                        ? AppColors.metallicGold.withValues(alpha: 0.20)
-                        : Colors.black.withValues(alpha: 0.04),
-                    blurRadius: selected ? 16 : 8,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
+        decoration: AppPage.card.copyWith(
+            border: selected
+                ? Border.all(color: AppColors.metallicGold, width: 2)
+                : null),
         child: child,
       ),
     );

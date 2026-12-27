@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../shared/widgets/app_page.dart';
+import '../../onboarding/widgets/entry_page.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/revenuecat_service.dart';
@@ -175,7 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             },
             child: Text(
               'Send Reset Link',
-              style: TextStyle(color: AppColors.metallicGold),
+              style: TextStyle(color: AppColors.darkGold),
             ),
           ),
         ],
@@ -402,7 +402,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             child: Text(
                               'Forgot Password?',
                               style: TextStyle(
-                                color: AppColors.metallicGold,
+                                color: AppColors.darkGold,
                                 fontSize: 13,
                               ),
                             ),
@@ -422,213 +422,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return AppPage(
-      body: Stack(
-        children: [
-          if (!previewAppStyle) ...[
-            // Heavenly yellow -> white wash from the top.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppColors.softGold.withValues(alpha: 0.55),
-                      AppColors.softGold.withValues(alpha: 0.18),
-                      AppColors.richBlack,
-                    ],
-                    stops: const [0.0, 0.35, 0.75],
-                  ),
-                ),
-              ),
-            ),
-            // Soft radial halo behind the title for a glowing centerpiece.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.55),
-                    radius: 0.8,
-                    colors: [
-                      AppColors.metallicGold.withValues(alpha: 0.22),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-          SafeArea(
-            bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Quote pinned near the top
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.lg,
-                    AppSpacing.xl,
-                    AppSpacing.xl,
-                  ),
-                  child: Text(
-                    '"Seek knowledge from the cradle to the grave."',
-                    style: TextStyle(
-                      color: AppColors.textTertiary,
-                      fontSize: 13,
-                      fontStyle: FontStyle.italic,
-                      letterSpacing: 0.3,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-
-                // Title block sits high, not vertically centered
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xl,
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Deenified',
-                        style:
-                            Theme.of(context).textTheme.displayLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: previewAppStyle
-                                      ? AppColors.textPrimary
-                                      : AppColors.metallicGold,
-                                  fontSize: 56,
-                                  height: 1.0,
-                                ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        'ISLAMIC TRIVIA',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                              letterSpacing: 4,
-                              fontWeight: FontWeight.w500,
-                            ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Spacer pushes the card to the bottom
-                const Spacer(),
-
-                // Big bottom card — full width, lower, taller
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.xxl,
-                    AppSpacing.xl,
-                    MediaQuery.of(context).padding.bottom + AppSpacing.lg,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.deepCharcoal,
-                        AppColors.richBlack,
-                      ],
-                    ),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(32),
-                      topRight: Radius.circular(32),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: AppColors.metallicGold.withValues(alpha: 0.25),
-                        width: 1,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.metallicGold.withValues(alpha: 0.10),
-                        blurRadius: 40,
-                        spreadRadius: 0,
-                        offset: const Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Learn the Deen through\nfun, daily trivia.',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 26,
-                          height: 1.3,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'Bite-sized questions. Real knowledge. Every day.',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 15,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: AppSpacing.xxl),
-                      SizedBox(
-                        width: double.infinity,
-                        child: PremiumButton(
-                          text: 'GET STARTED',
-                          onPressed: () => context.go('/onboarding'),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Have an account?',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 14,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _showSignInSheet,
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.xs,
-                              ),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              'Sign in',
-                              style: TextStyle(
-                                color: AppColors.metallicGold,
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => EntryPage(
+        onStart: () => context.go('/onboarding'),
+        onSignIn: _showSignInSheet,
+      );
 }

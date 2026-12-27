@@ -419,12 +419,8 @@ class _RenewalPaywallScreenState extends ConsumerState<RenewalPaywallScreen> {
       clipBehavior: Clip.none,
       children: [
         Material(
-          color: isSelected
-              ? (previewAppStyle
-                  ? const Color(0xFFFFF8E0)
-                  : AppColors.metallicGold.withValues(alpha: 0.08))
-              : AppColors.deepCharcoal,
-          elevation: previewAppStyle ? 6 : 0,
+          color: isSelected ? const Color(0xFFFFF8E0) : AppColors.deepCharcoal,
+          elevation: 6,
           shadowColor: const Color(0x30525890),
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(

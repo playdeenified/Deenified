@@ -247,6 +247,34 @@ void main() {
     await _tap(tester, 'Continue');
     expect(container.read(onboardingProvider).referralInfluencer, '@sample');
     expect(container.read(onboardingProvider).currentStep, 12);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Join the community');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan complete!'), findsOneWidget);
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Maybe later');
+    expect(find.text('Your Deenified plan\nis ready'), findsOneWidget);
+
+    const billing = MethodChannel('purchases_flutter');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(billing, (call) async {
+      expect(call.method, 'getOfferings');
+      return {'all': {}, 'current': null};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(billing, null));
+    await _tap(tester, 'Unlock my plan');
+    expect(find.text('Unlock Full Access'), findsOneWidget);
+    final flow = container.read(onboardingProvider.notifier);
+    flow.nextStep();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignupFormScreen), findsNothing);
+    flow.markPaywallPassed();
+    flow.nextStep();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignupFormScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

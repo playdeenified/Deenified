@@ -43,37 +43,46 @@ class WelcomeBear extends StatelessWidget {
               angle: math.pi / 4,
               child: const ColoredBox(
                   color: Colors.white, child: SizedBox.square(dimension: 13)))),
-      SizedBox.square(
-          dimension: size,
-          child: Stack(fit: StackFit.expand, children: [
-            Positioned(
-                bottom: 3,
-                left: size * .18,
-                right: size * .18,
-                child: Container(
-                    height: 10,
-                    decoration: const BoxDecoration(
-                        borderRadius:
-                            BorderRadius.all(Radius.elliptical(90, 10)),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Color(0x423D2858),
-                              blurRadius: 16,
-                              spreadRadius: 2)
-                        ]))),
-            Image.asset('assets/images/welcome_bear.png',
-                semanticLabel: 'A smiling teddy bear waves hello',
-                filterQuality: FilterQuality.medium),
-            if (motion)
-              ExcludeSemantics(
-                  child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 2100),
-                builder: (_, t, __) => CustomPaint(painter: _WaveLines(t)),
-              )),
-          ])),
+      HamzaBear(size: size, wave: motion),
     ]);
   }
+}
+
+/// One illustration for launch, sign-in and the first onboarding step.
+class HamzaBear extends StatelessWidget {
+  const HamzaBear({super.key, required this.size, this.wave = false});
+  final double size;
+  final bool wave;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+      dimension: size,
+      child: Stack(fit: StackFit.expand, children: [
+        Positioned(
+            bottom: 3,
+            left: size * .18,
+            right: size * .18,
+            child: Container(
+                height: 10,
+                decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.all(Radius.elliptical(90, 10)),
+                    boxShadow: [
+                      BoxShadow(
+                          color: Color(0x423D2858),
+                          blurRadius: 16,
+                          spreadRadius: 2)
+                    ]))),
+        Image.asset('assets/images/welcome_bear.png',
+            semanticLabel: 'A smiling teddy bear waves hello',
+            filterQuality: FilterQuality.medium),
+        if (wave)
+          ExcludeSemantics(
+              child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 2100),
+            builder: (_, t, __) => CustomPaint(painter: _WaveLines(t)),
+          )),
+      ]));
 }
 
 /// Two small motion marks follow the direction of the raised paw.

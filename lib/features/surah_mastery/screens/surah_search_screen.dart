@@ -189,20 +189,7 @@ class _SearchBar extends StatelessWidget {
           Expanded(
             child: Container(
               height: 44,
-              decoration: previewAppStyle
-                  ? AppPage.card
-                  : BoxDecoration(
-                      color: AppColors.deepCharcoal,
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: AppColors.glassBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
+              decoration: AppPage.card,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(
                 children: [
@@ -286,7 +273,7 @@ class _EmptyState extends StatelessWidget {
               child: const Icon(
                 Icons.menu_book_rounded,
                 size: 32,
-                color: AppColors.metallicGold,
+                color: AppColors.darkGold,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -342,20 +329,7 @@ class _ResultCard extends StatelessWidget {
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        decoration: previewAppStyle
-            ? AppPage.card
-            : BoxDecoration(
-                color: AppColors.deepCharcoal,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.glassBorder),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
+        decoration: AppPage.card,
         child: Row(
           children: [
             SizedBox(
@@ -384,7 +358,7 @@ class _ResultCard extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.metallicGold,
+                        color: AppColors.darkGold,
                       ),
                     ),
                   ),
@@ -431,7 +405,7 @@ class _ResultCard extends StatelessWidget {
                   arabic,
                   style: GoogleFonts.amiri(
                     fontSize: 20,
-                    color: AppColors.metallicGold,
+                    color: AppColors.darkGold,
                   ),
                 ),
               ),

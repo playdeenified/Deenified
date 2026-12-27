@@ -457,6 +457,11 @@ void main() {
           expect(find.text('Quiz topics'), findsOneWidget);
           expect(find.text('Quran'), findsOneWidget);
         }
+        // A longer daily verse can place the Home shortcut below the fold.
+        if (screen == HomeScreen) {
+          await tester.scrollUntilVisible(find.text(label), 180,
+              scrollable: find.byType(Scrollable).first);
+        }
         await tester.ensureVisible(find.text(label));
         await tester.pumpAndSettle();
         await tester.tap(find.text(label));

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_constants.dart';
 import 'depth_backdrop.dart';
 
-/// Share the onboarding light and depth in opt-in debug builds.
+/// Keep the shared backdrop visible behind transparent screens.
 class AppPage extends StatelessWidget {
   const AppPage({super.key, this.appBar, required this.body});
   final PreferredSizeWidget? appBar;
@@ -20,14 +19,12 @@ class AppPage extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    final page = Scaffold(
-      backgroundColor:
-          previewAppStyle ? Colors.transparent : AppColors.richBlack,
-      appBar: appBar,
-      body: body,
-    );
-    if (!previewAppStyle) return page;
-    return Stack(fit: StackFit.expand, children: [const DepthBackdrop(), page]);
-  }
+  Widget build(BuildContext context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          const DepthBackdrop(),
+          Scaffold(
+              backgroundColor: Colors.transparent, appBar: appBar, body: body),
+        ],
+      );
 }

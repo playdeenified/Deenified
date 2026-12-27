@@ -48,7 +48,7 @@ class _PrivateCardState extends State<PrivateCard> {
         adaptSurface: false,
         radius: 32,
         blur: 24,
-        tint: previewAppStyle ? AppColors.heroBlack : const Color(0x8C130F08),
+        tint: AppColors.heroBlack,
         child: Container(
           height: 344,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),

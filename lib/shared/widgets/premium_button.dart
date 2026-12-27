@@ -93,11 +93,8 @@ class _PremiumButtonState extends State<PremiumButton>
                     end: Alignment.bottomCenter,
                     colors: [AppColors.softGold, AppColors.metallicGold],
                   ),
-            color: widget.isOutlined
-                ? (previewAppStyle ? Colors.white : Colors.transparent)
-                : null,
-            borderRadius:
-                BorderRadius.circular(previewAppStyle ? 20 : AppRadius.full),
+            color: widget.isOutlined ? Colors.white : null,
+            borderRadius: BorderRadius.circular(20),
             border: widget.isOutlined
                 ? Border.all(color: AppColors.metallicGold, width: 2)
                 : null,

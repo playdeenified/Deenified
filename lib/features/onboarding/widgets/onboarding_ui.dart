@@ -88,14 +88,15 @@ class OnboardingFrame extends StatelessWidget {
                         ),
                       )),
                       const SizedBox(width: 12),
-                      if (step == 0)
-                        Text('1 / $total',
-                            style: const TextStyle(
-                                color: OnboardingPalette.muted,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13))
-                      else
-                        const GlassMosque(size: 44),
+                      Text('${step + 1} / $total',
+                          style: const TextStyle(
+                              color: OnboardingPalette.muted,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13)),
+                      if (step > 0) ...[
+                        const SizedBox(width: 8),
+                        const GlassMosque(size: 36),
+                      ],
                     ]),
                   ),
                 Expanded(

@@ -13,10 +13,8 @@ class HeroScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     const title = 'Your Deen.\nSimplified.';
-    const mission = 'Low iman often isn\'t rebellion — it\'s burnout. '
-        'Return to the Qur’an with guided recitation, test your '
-        'knowledge with trivia, and play Islamic party games '
-        'like Impostor with friends.';
+    const mission = 'Build a daily Qur’an habit with guided recitation, '
+        'trivia and Islamic party games like Impostor.';
     final compact = MediaQuery.sizeOf(context).height < 620;
     return OnboardingPage(
       footer: OnboardingButton('Begin my journey',

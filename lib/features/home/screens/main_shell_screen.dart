@@ -64,12 +64,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.richBlack,
-      body: previewAppStyle
-          ? AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle.dark,
-              child: widget.child,
-            )
-          : widget.child,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark, child: widget.child),
       extendBody: true,
       bottomNavigationBar: SafeArea(
         top: false,
@@ -81,87 +77,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const RecitationBar(),
-          previewAppStyle
-              ? _GlassTabs(
-                  items: _items, selected: _currentIndex, onSelect: _onTap)
-              : _standardBar(),
+          _GlassTabs(items: _items, selected: _currentIndex, onSelect: _onTap),
         ]),
       ),
     );
   }
-
-  Widget _standardBar() => ClipRRect(
-        borderRadius: BorderRadius.circular(40),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            height: 72,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .55),
-              borderRadius: BorderRadius.circular(40),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.65),
-                width: 1,
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.55),
-                  Colors.white.withValues(alpha: 0.35),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.6),
-                  blurRadius: 2,
-                  spreadRadius: -1,
-                  offset: const Offset(0, -1),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                // Glassy inner highlight at the top edge
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 1,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.white.withValues(alpha: 0),
-                          Colors.white.withValues(alpha: 0.8),
-                          Colors.white.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: List.generate(_items.length, (i) {
-                    final item = _items[i];
-                    final active = i == _currentIndex;
-                    return _NavButton(
-                      item: item,
-                      active: active,
-                      onTap: () => _onTap(i),
-                    );
-                  }),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
 }
 
 class _NavItem {
@@ -174,75 +94,6 @@ class _NavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
-}
-
-class _NavButton extends StatelessWidget {
-  const _NavButton({
-    required this.item,
-    required this.active,
-    required this.onTap,
-  });
-
-  final _NavItem item;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: active
-                    ? AppColors.softGold.withValues(alpha: 0.45)
-                    : Colors.transparent,
-                shape: BoxShape.circle,
-                boxShadow: active
-                    ? [
-                        BoxShadow(
-                          color: AppColors.metallicGold.withValues(alpha: 0.25),
-                          blurRadius: 12,
-                          spreadRadius: 0,
-                        ),
-                      ]
-                    : [],
-              ),
-              alignment: Alignment.center,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
-                  active ? item.activeIcon : item.icon,
-                  key: ValueKey(active),
-                  size: 22,
-                  color: active ? AppColors.heroBlack : AppColors.textTertiary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              style: GoogleFonts.outfit(
-                fontSize: 11,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                color: active ? AppColors.textPrimary : AppColors.textTertiary,
-              ),
-              child: Text(item.label),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The whole selection is one moving surface. The controls stay in place so

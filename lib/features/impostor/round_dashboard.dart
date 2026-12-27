@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'hold_to_reveal.dart';
 import 'impostor_banner.dart';
 import 'impostor_game.dart';
-import '../../core/constants/app_constants.dart';
 import 'round_glass.dart';
 import 'widgets.dart';
 
@@ -253,9 +252,6 @@ class _RoundTable extends StatelessWidget {
                       : 14,
               fontWeight: FontWeight.w700,
               color: GameColors.text,
-              shadows: previewAppStyle
-                  ? null
-                  : const [Shadow(color: Colors.black, blurRadius: 7)],
             )),
       ),
     );
@@ -338,11 +334,8 @@ class _Avatar extends StatelessWidget {
                               fontSize: size * .46,
                               height: 1,
                               fontWeight: FontWeight.w900,
-                              color: first
-                                  ? GameColors.black
-                                  : (previewAppStyle
-                                      ? GameColors.text
-                                      : const Color(0xFFFFE8A6))))),
+                              color:
+                                  first ? GameColors.black : GameColors.text))),
                 )),
               )),
         ),

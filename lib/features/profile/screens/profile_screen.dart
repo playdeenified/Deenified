@@ -64,7 +64,7 @@ class ProfileScreen extends ConsumerWidget {
                             : '?',
                         style:
                             Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                  color: AppColors.metallicGold,
+                                  color: AppColors.darkGold,
                                   fontWeight: FontWeight.bold,
                                 ),
                       ),
@@ -336,7 +336,7 @@ class ProfileScreen extends ConsumerWidget {
           value,
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.metallicGold,
+                color: AppColors.darkGold,
               ),
         ),
         const SizedBox(height: 4),
@@ -426,7 +426,7 @@ class _HelpSupportPage extends StatelessWidget {
             'Frequently Asked Questions',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.metallicGold,
+                  color: AppColors.darkGold,
                 ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -463,7 +463,7 @@ class _HelpSupportPage extends StatelessWidget {
             'Contact Us',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.metallicGold,
+                  color: AppColors.darkGold,
                 ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -471,20 +471,14 @@ class _HelpSupportPage extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: previewAppStyle
-                ? AppPage.card
-                : BoxDecoration(
-                    color: AppColors.deepCharcoal,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.glassBorder),
-                  ),
+            decoration: AppPage.card,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Icon(Icons.email_outlined,
-                        color: AppColors.metallicGold, size: 20),
+                        color: AppColors.darkGold, size: 20),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
                       'support@deenified.com',
@@ -521,13 +515,7 @@ class _HelpSupportPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Container(
         width: double.infinity,
-        decoration: previewAppStyle
-            ? AppPage.card
-            : BoxDecoration(
-                color: AppColors.deepCharcoal,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.glassBorder),
-              ),
+        decoration: AppPage.card,
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,

@@ -7,15 +7,13 @@ import 'round_glass.dart';
 
 abstract final class GameColors {
   static const black = Color(0xFF0D0D0D);
-  static const panel = Color(0xFF212120);
   static const tint = Color(0xFF39301A);
   static const edge = Color(0xFF403C30);
   static const yellow = Color(0xFFFFD531);
-  static const muted =
-      previewAppStyle ? AppColors.textSecondary : Color(0xFFBDBAB2);
-  static const text = previewAppStyle ? AppColors.textPrimary : Colors.white;
-  static const accent = previewAppStyle ? AppColors.darkGold : yellow;
-  static const error = previewAppStyle ? AppColors.error : Color(0xFFFF928D);
+  static const muted = AppColors.textSecondary;
+  static const text = AppColors.textPrimary;
+  static const accent = AppColors.darkGold;
+  static const error = AppColors.error;
 }
 
 /// Keep the game palette local to setup, rounds and their help sheets.
@@ -25,53 +23,19 @@ class GameTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (previewAppStyle) {
-      final theme = Theme.of(context);
-      return Theme(
-          data: theme.copyWith(
-            scaffoldBackgroundColor: Colors.transparent,
-            colorScheme: theme.colorScheme
-                .copyWith(primary: AppColors.darkGold, onPrimary: Colors.white),
-            appBarTheme: theme.appBarTheme.copyWith(
-                backgroundColor: Colors.transparent,
-                foregroundColor: AppColors.textPrimary,
-                systemOverlayStyle: SystemUiOverlayStyle.dark),
-          ),
-          child: Stack(
-              fit: StackFit.expand, children: [const DepthBackdrop(), child]));
-    }
-    final type = Theme.of(context)
-        .textTheme
-        .apply(bodyColor: Colors.white, displayColor: Colors.white);
+    final theme = Theme.of(context);
     return Theme(
-      data: ThemeData(
-        brightness: Brightness.dark,
-        colorScheme: const ColorScheme.dark(
-            primary: GameColors.yellow,
-            onPrimary: GameColors.black,
-            surface: GameColors.panel,
-            onSurface: Colors.white,
-            secondary: GameColors.yellow,
-            onSecondary: GameColors.black,
-            error: GameColors.error),
-        textTheme: type,
-        scaffoldBackgroundColor: Colors.transparent,
-        appBarTheme: const AppBarTheme(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            surfaceTintColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            systemOverlayStyle: SystemUiOverlayStyle.light),
-        textSelectionTheme: const TextSelectionThemeData(
-            selectionColor: Color(0x66FFD531),
-            selectionHandleColor: GameColors.yellow),
-      ),
-      child: Stack(fit: StackFit.expand, children: [
-        const RepaintBoundary(child: CustomPaint(painter: RoundBackdrop())),
-        child,
-      ]),
-    );
+        data: theme.copyWith(
+          scaffoldBackgroundColor: Colors.transparent,
+          colorScheme: theme.colorScheme
+              .copyWith(primary: AppColors.darkGold, onPrimary: Colors.white),
+          appBarTheme: theme.appBarTheme.copyWith(
+              backgroundColor: Colors.transparent,
+              foregroundColor: AppColors.textPrimary,
+              systemOverlayStyle: SystemUiOverlayStyle.dark),
+        ),
+        child: Stack(
+            fit: StackFit.expand, children: [const DepthBackdrop(), child]));
   }
 }
 
@@ -137,11 +101,7 @@ class GameButton extends StatelessWidget {
     return RoundGlass(
       adaptSurface: false,
       radius: 20,
-      tint: enabled
-          ? const Color(0xC0FFC818)
-          : (previewAppStyle
-              ? const Color(0xFFE4E7F0)
-              : const Color(0x9916110A)),
+      tint: enabled ? const Color(0xC0FFC818) : const Color(0xFFE4E7F0),
       child: Material(
         color: Colors.transparent,
         child: Ink(
@@ -224,7 +184,7 @@ void showGameSheet(BuildContext context, {required WidgetBuilder builder}) {
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: previewAppStyle ? Colors.black26 : Colors.white38,
+                      color: Colors.black26,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

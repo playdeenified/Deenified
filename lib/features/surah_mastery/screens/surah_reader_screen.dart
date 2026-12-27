@@ -409,10 +409,8 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       appBar: AppBar(
         leading: CloseButton(onPressed: () => _askToSave(exit: true)),
         centerTitle: true,
-        backgroundColor:
-            previewAppStyle ? Colors.transparent : AppColors.richBlack,
-        surfaceTintColor:
-            previewAppStyle ? Colors.transparent : AppColors.richBlack,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Column(
           mainAxisSize: MainAxisSize.min,
@@ -428,7 +426,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
             Text(
               'Surah ${widget.surahId} · Reading',
               style: const TextStyle(
-                color: AppColors.metallicGold,
+                color: AppColors.darkGold,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -511,10 +509,10 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                           _versesFuture = _loadVerses();
                         });
                       },
-                      icon: const Icon(Icons.refresh,
-                          color: AppColors.metallicGold),
+                      icon:
+                          const Icon(Icons.refresh, color: AppColors.darkGold),
                       label: const Text('Retry',
-                          style: TextStyle(color: AppColors.metallicGold)),
+                          style: TextStyle(color: AppColors.darkGold)),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppColors.metallicGold),
                       ),
@@ -623,7 +621,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
             Text(
               'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
               style: SurahSettingsService.instance.arabicTextStyle(
-                color: AppColors.metallicGold,
+                color: AppColors.darkGold,
                 fontSize: 28,
                 height: 2.0,
               ),
@@ -701,32 +699,11 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
-        decoration: previewAppStyle
-            ? AppPage.card.copyWith(
-                color: isActive ? const Color(0xFFFFF8DD) : Colors.white,
-                border: isActive
-                    ? Border.all(color: AppColors.metallicGold, width: 1.5)
-                    : null)
-            : BoxDecoration(
-                color: isActive
-                    ? AppColors.metallicGold.withValues(alpha: 0.06)
-                    : AppColors.deepCharcoal,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(
-                  color:
-                      isActive ? AppColors.metallicGold : AppColors.glassBorder,
-                  width: isActive ? 1.5 : 0.5,
-                ),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: AppColors.metallicGold.withValues(alpha: 0.15),
-                          blurRadius: 18,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : null,
-              ),
+        decoration: AppPage.card.copyWith(
+            color: isActive ? const Color(0xFFFFF8DD) : Colors.white,
+            border: isActive
+                ? Border.all(color: AppColors.metallicGold, width: 1.5)
+                : null),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -759,7 +736,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                       child: Text(
                         '${verse.verseNumber}',
                         style: const TextStyle(
-                          color: AppColors.metallicGold,
+                          color: AppColors.darkGold,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -856,7 +833,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                         isExpanded
                             ? Icons.keyboard_arrow_up
                             : Icons.keyboard_arrow_down,
-                        color: AppColors.softGold,
+                        color: AppColors.darkGold,
                         size: 18,
                       ),
                       const SizedBox(width: AppSpacing.xs),
@@ -866,7 +843,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                             ? 'Hide Word-by-Word'
                             : 'Word-by-Word Translation',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: AppColors.softGold,
+                              color: AppColors.darkGold,
                             ),
                       )),
                     ],
@@ -906,7 +883,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
                             Text(
                               word.transliterationText!,
                               style: const TextStyle(
-                                color: AppColors.softGold,
+                                color: AppColors.darkGold,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1094,7 +1071,7 @@ class _RepeatCycleButton extends StatelessWidget {
                   child: Text(
                     label,
                     style: const TextStyle(
-                      color: AppColors.metallicGold,
+                      color: AppColors.darkGold,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1175,7 +1152,7 @@ class _RepeatOptionsSheet extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.repeat_rounded,
-                  color: AppColors.metallicGold,
+                  color: AppColors.darkGold,
                   size: 22,
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -1204,7 +1181,7 @@ class _RepeatOptionsSheet extends StatelessWidget {
                   children: [
                     Icon(
                       o.icon,
-                      color: AppColors.metallicGold,
+                      color: AppColors.darkGold,
                       size: 20,
                     ),
                     const SizedBox(width: AppSpacing.md),
@@ -1302,7 +1279,7 @@ class _AppBarActionButton extends StatelessWidget {
             ),
             child: Icon(
               icon,
-              color: filled ? AppColors.heroBlack : AppColors.metallicGold,
+              color: filled ? AppColors.heroBlack : AppColors.darkGold,
               size: 26,
             ),
           ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_constants.dart';
 import 'impostor_game.dart';
 import 'round_glass.dart';
 import 'widgets.dart';
@@ -78,9 +77,7 @@ class RoundResult extends StatelessWidget {
   }
 
   Widget _players(List<String> names, {bool impostors = false}) {
-    final ink = impostors
-        ? GameColors.accent
-        : (previewAppStyle ? GameColors.text : const Color(0xFFEDE8DF));
+    final ink = impostors ? GameColors.accent : GameColors.text;
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Wrap(
@@ -132,23 +129,11 @@ class _ImpostorPanel extends StatelessWidget {
           tint: const Color(0x4345310B),
           child: Container(
             constraints: BoxConstraints(minHeight: width * .81),
-            decoration: previewAppStyle
-                ? const BoxDecoration(
-                    gradient: LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                        colors: [Color(0xFFFFF1CB), Colors.white]))
-                : const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [
-                        Color(0x65E5A614),
-                        Color(0x3034250E),
-                        Color(0xC5110E0A)
-                      ],
-                    ),
-                  ),
+            decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xFFFFF1CB), Colors.white])),
             child: Stack(alignment: Alignment.bottomLeft, children: [
               Positioned(
                 right: 6,
